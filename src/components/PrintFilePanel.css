@@ -1,7 +1,7 @@
 .step-label {
   margin-top: 0;
-  margin-bottom: 0.75rem;
-  font-size: 0.85rem;
+  margin-bottom: 12px;
+  font-size: 0.8rem;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -13,13 +13,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 4px;
 }
 
 .connect-status-dot {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
   font-size: 0.875rem;
   color: var(--text-primary);
 }
@@ -37,7 +37,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .join-scan,
@@ -45,7 +45,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .muted-btn {
@@ -53,19 +53,20 @@
   color: var(--text-secondary);
   font-size: 0.8rem;
   font-weight: 400;
-  padding: 0.25rem 0.5rem;
+  padding: 4px 8px;
   margin: 0;
 }
 
 .muted-btn:hover {
   background: none;
-  color: var(--text-primary);
+  color: var(--accent-hover);
+  box-shadow: none;
 }
 
 .join-room-id {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 #room-id-input {
@@ -79,22 +80,22 @@
 
 /* Scanner */
 #scanner {
-  margin-top: 1rem;
-  border-radius: 12px;
+  margin-top: 16px;
+  border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--card-border);
 }
 
 #scan-status {
-  margin-top: 0.5rem;
+  margin-top: 8px;
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
 
 /* Send section */
 .send-section {
-  margin-top: 1rem;
-  padding-top: 1rem;
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--card-border);
 }
 
@@ -104,20 +105,20 @@
 }
 
 #send-progress {
-  margin-top: 1rem;
+  margin-top: 16px;
 }
 
 #send-progress-text {
   color: var(--text-secondary);
   font-size: 0.875rem;
-  margin-top: 0.5rem;
+  margin-top: 8px;
   display: inline-block;
 }
 
 .progress-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .progress-row progress {
@@ -126,7 +127,7 @@
 
 .cancel-btn {
   background: var(--cancel);
-  padding: 0.4rem 0.8rem;
+  padding: 8px 16px;
   font-size: 0.85rem;
 }
 
@@ -137,23 +138,23 @@
 .selected-file,
 .send-status,
 .send-section [role='alert'] {
-  margin: 0.75rem 0;
+  margin: 12px 0;
   overflow-wrap: anywhere;
 }
 
 .photo-settings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 12px;
   min-width: 0;
-  margin: 0.75rem 0;
-  padding: 0.75rem;
+  margin: 12px 0;
+  padding: 12px;
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .photo-settings legend {
-  padding: 0 0.25rem;
+  padding: 0 4px;
   font-size: 0.875rem;
 }
 
@@ -161,30 +162,30 @@
   display: block;
   width: 100%;
   min-height: 2.5rem;
-  margin-top: 0.25rem;
-  padding: 0.4rem;
+  margin-top: 4px;
+  padding: 8px;
   font: inherit;
   color: var(--text-primary);
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .photo-preview {
   display: block;
   max-width: 100%;
   max-height: 65vh;
-  margin: 1rem auto;
+  margin: 16px auto;
   border: 1px solid var(--card-border);
   object-fit: contain;
 }
 
 .send-section button + button {
-  margin-top: 0.75rem;
+  margin-top: 12px;
 }
 
 .pdf-preview {
-  margin: 0.75rem 0;
+  margin: 12px 0;
 }
 
 .pdf-preview canvas {
@@ -192,7 +193,7 @@
   width: auto;
   max-width: 100%;
   height: auto;
-  margin: 0.75rem auto;
+  margin: 12px auto;
   border: 1px solid var(--card-border);
 }
 
@@ -200,12 +201,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .photo-settings input[type='text'] {
   width: 100%;
-  margin-top: 0.25rem;
+  margin-top: 4px;
   font: inherit;
 }
 

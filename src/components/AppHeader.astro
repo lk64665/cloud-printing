@@ -7,7 +7,7 @@
     <h1>printer kiosk</h1>
     <p class="subtitle">printing without the drama</p>
   </div>
-  <button id="info-btn" class="info-btn" aria-label="How it works">?</button>
+  <button id="info-btn" class="info-btn" aria-label="How it works" title="How it works">?</button>
 </header>
 
 <div id="info-overlay" class="info-overlay" hidden>
@@ -49,12 +49,23 @@
   .app-header {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
+    gap: 16px;
+    padding: 16px 24px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .app-header h1 {
+    font-size: 1.5rem;
+    margin-bottom: 0;
   }
 
   .app-icon {
-    border-radius: 14px;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
     box-shadow: var(--card-shadow);
     flex-shrink: 0;
   }
@@ -67,8 +78,8 @@
   .info-btn {
     margin-left: auto;
     margin-right: 0;
-    width: 2rem;
-    height: 2rem;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border-radius: 50%;
     font-size: 0.9rem;
@@ -84,15 +95,16 @@
   }
 
   .info-btn:hover {
-    background: var(--card-bg);
-    color: var(--text-primary);
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    border-color: var(--accent);
     box-shadow: none;
     transform: none;
   }
 
   .info-overlay {
     z-index: 10;
-    margin-top: 1rem;
+    margin-top: 16px;
   }
 
   .info-overlay[hidden] {
@@ -102,22 +114,23 @@
   .info-card {
     background: var(--card-bg);
     border: 1px solid var(--card-border);
-    border-radius: 12px;
-    padding: 1.5rem;
+    border-radius: 16px;
+    padding: 24px;
     box-shadow: var(--card-shadow);
   }
 
   .info-card h2 {
     margin-top: 0;
-    margin-bottom: 1rem;
+    margin-top: 0;
+    margin-bottom: 16px;
   }
 
   .info-card ol {
-    padding-left: 1.25rem;
+    padding-left: 24px;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .info-card p {

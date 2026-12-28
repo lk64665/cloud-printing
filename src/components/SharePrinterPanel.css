@@ -1,10 +1,10 @@
 #room-qr {
   display: flex;
   justify-content: center;
-  margin-bottom: 1rem;
-  padding: 1rem;
+  margin-bottom: 16px;
+  padding: 16px;
   background: white;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid var(--card-border);
   width: fit-content;
   margin-left: auto;
@@ -18,23 +18,23 @@
   letter-spacing: 0.3em;
   text-transform: lowercase;
   font-family: system-ui, -apple-system, sans-serif;
-  color: var(--text-primary);
-  margin-bottom: 0.5rem;
+  color: var(--accent);
+  margin-bottom: 8px;
 }
 
 .room-hint {
   text-align: center;
   font-size: 0.85rem;
   color: var(--text-secondary);
-  margin-bottom: 0.75rem;
+  margin-bottom: 12px;
 }
 
 .peer-status {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  margin: 1.25rem auto 0;
+  gap: 8px;
+  margin: 24px auto 0;
 }
 
 .peer-status::before {
@@ -61,27 +61,28 @@
 
 .received-document {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: 8px;
+  margin-top: 16px;
   overflow-wrap: anywhere;
 }
 
 .received-document a {
-  color: var(--text-primary);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .printer-picker {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .printer-picker select {
   width: 100%;
   min-height: 2.5rem;
-  padding: 0.4rem;
+  padding: 8px 12px;
   border: 1px solid var(--card-border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--card-bg);
   color: var(--text-primary);
   font: inherit;
