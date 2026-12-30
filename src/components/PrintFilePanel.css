@@ -181,3 +181,24 @@
     grid-template-columns: 1fr;
   }
 }
+
+.connecting {
+  margin-bottom: 16px;
+}
+
+.connecting .status::before {
+  animation: searching 1s ease-in-out infinite alternate;
+}
+
+@keyframes searching {
+  to {
+    border-color: var(--magenta);
+    background: var(--magenta);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connecting .status::before {
+    animation: none;
+  }
+}
