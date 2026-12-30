@@ -1,8 +1,6 @@
-import { useRef, useState } from 'preact/hooks'
-import { paperSizes } from '../scripts/formatPhoto'
-import type { PaperSize } from '../scripts/formatPhoto'
-import { defaultPrintSettings, preparePrint } from '../scripts/printLayout'
-import type { PrintSettings } from '../scripts/printLayout'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { defaultPrintSettings, isPdf, paperSizes, preparePrint } from '../scripts/printLayout'
+import type { PaperSize, PreparedPrint, PrintSettings } from '../scripts/printLayout'
 import PdfPreview from './PdfPreview'
 
 interface Props {
@@ -11,140 +9,266 @@ interface Props {
   sendProgress: number
   fileName: string
   sendStatus: string
-  onSendFile: (file: File, paper?: PaperSize) => void
+  onSendFile: (file: File, paper: PaperSize, copies: number) => void
   onCancelSend: () => void
 }
 
+const MB = 1024 * 1024
+const MAX_OUTPUT = 25 * MB
+const MAX_INPUT = 100 * MB
+const SETTINGS_KEY = 'cloud-printing-settings'
+
+// Paper, margins and colour rarely change between jobs. The rest starts fresh each time.
+function loadSettings(): PrintSettings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+    return {
+      ...defaultPrintSettings,
+      ...(paperSizes.includes(saved.paper) && { paper: saved.paper }),
+      ...([0, 5, 10, 15, 20, 25].includes(saved.margin) && { margin: saved.margin }),
+      ...(['color', 'gray'].includes(saved.color) && { color: saved.color }),
+    }
+  } catch {
+    return defaultPrintSettings
+  }
+}
+
+function saveSettings({ paper, margin, color }: PrintSettings) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ paper, margin, color }))
+  } catch {
+    // Private browsing can block storage; the settings still apply to this job.
+  }
+}
+
+const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`
+
 export default function SendSection({ isConnected, isSending, sendProgress, fileName, sendStatus, onSendFile, onCancelSend }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [selected, setSelected] = useState<File | null>(null)
-  const [settings, setSettings] = useState(defaultPrintSettings)
-  const [prepared, setPrepared] = useState<File | null>(null)
-  const [preparing, setPreparing] = useState(false)
+  const [files, setFiles] = useState<File[]>([])
+  const [settings, setSettings] = useState(loadSettings)
+  const [prepared, setPrepared] = useState<PreparedPrint | null>(null)
+  const [ready, setReady] = useState(false)
+  const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
-  const isPdf = selected !== null && (/\.pdf$/i.test(selected.name) || selected.type === 'application/pdf')
-  const maxSize = 25 * 1024 * 1024
-  const oversized = selected !== null && selected.size > maxSize
+  const [sent, setSent] = useState(false)
 
-  function updateSettings(changes: Partial<PrintSettings>) {
-    setSettings(value => ({ ...value, ...changes }))
-    setPrepared(null)
+  // The preview follows every change. A newer change cancels the older preview.
+  useEffect(() => {
+    setReady(false)
+    setSent(false)
     setError('')
-  }
-
-  async function showPreview() {
-    if (!selected || oversized || preparing) return
-    setPreparing(true)
-    setPrepared(null)
-    setError('')
-    try {
-      const file = await preparePrint(selected, isPdf, settings)
-      if (file.size > maxSize) throw new Error('The formatted PDF exceeds 25 MB. Select fewer pages.')
-      setPrepared(file)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : ''
-      setError(isPdf ? message || 'Could not prepare this PDF.' : 'Could not prepare this image. Try a JPEG or PNG file.')
-    } finally {
-      setPreparing(false)
+    if (!files.length) {
+      setPrepared(null)
+      setProgress('')
+      return
     }
+    if (files.reduce((total, file) => total + file.size, 0) > MAX_INPUT) {
+      setPrepared(null)
+      setProgress('')
+      setError('These files are over 100 MB together. Remove some and send them separately.')
+      return
+    }
+    const controller = new AbortController()
+    setProgress('Updating preview…')
+    const timer = setTimeout(async () => {
+      try {
+        const result = await preparePrint(files, settings, controller.signal, (done, total) => {
+          if (total > 3 && !controller.signal.aborted) setProgress(`Preparing page ${done} of ${total}…`)
+        })
+        if (controller.signal.aborted) return
+        setPrepared(result)
+        if (result.file.size > MAX_OUTPUT) {
+          setError('The finished PDF is over 25 MB. Choose fewer pages or put more on each sheet.')
+        } else {
+          setReady(true)
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setPrepared(null)
+        setError(error instanceof Error && error.message ? error.message : 'Could not prepare these files.')
+      }
+      setProgress('')
+    }, 300)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [files, settings])
+
+  function update(changes: Partial<PrintSettings>) {
+    const next = { ...settings, ...changes }
+    setSettings(next)
+    saveSettings(next)
   }
+
+  function addFiles(list: FileList | null) {
+    if (!list?.length) return
+    setFiles(current => [...current, ...Array.from(list)])
+    if (settings.pages) update({ pages: '' })
+  }
+
+  function changeFiles(next: File[]) {
+    setFiles(next)
+    if (settings.pages) update({ pages: '' })
+  }
+
+  function moveUp(index: number) {
+    const next = [...files]
+    ;[next[index - 1], next[index]] = [next[index], next[index - 1]]
+    changeFiles(next)
+  }
+
+  const hasPhoto = files.some(file => !isPdf(file))
 
   return (
     <div class="send-section">
-      <h3 class="step-label">2. Set up the page</h3>
-      <button class={selected ? 'secondary' : ''} disabled={!isConnected || isSending || preparing} onClick={() => fileInputRef.current?.click()}>
-        {selected ? 'Choose another file' : 'Choose file'}
+      <h3 class="step-label">2. Add files</h3>
+      {files.length > 0 && (
+        <ul class="file-list">
+          {files.map((file, index) => (
+            <li key={`${file.name}-${file.lastModified}-${index}`}>
+              <span>{file.name}</span>
+              {index > 0 && (
+                <button type="button" class="muted-btn" disabled={isSending} aria-label={`Move ${file.name} up`} onClick={() => moveUp(index)}>
+                  Move up
+                </button>
+              )}
+              <button type="button" class="muted-btn" disabled={isSending} aria-label={`Remove ${file.name}`}
+                onClick={() => changeFiles(files.filter((_, other) => other !== index))}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" class={files.length ? 'secondary' : ''} disabled={isSending} onClick={() => fileInputRef.current?.click()}>
+        {files.length ? 'Add more files' : 'Choose PDFs or photos'}
       </button>
       <input
         ref={fileInputRef}
         type="file"
+        multiple
         accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/*,application/pdf"
         hidden
         onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
-          if (file) {
-            setSelected(file)
-            setPrepared(null)
-            setError('')
-            setSettings(defaultPrintSettings)
-          }
+          addFiles(event.currentTarget.files)
           event.currentTarget.value = ''
         }}
       />
+      {!files.length && <p class="hint">Pick several to print them together, in order.</p>}
 
-      {selected && <p class="selected-file">{selected.name}</p>}
-      {oversized && <p role="alert">Choose a file no larger than 25 MB.</p>}
-      {selected && (
-        <fieldset class="photo-settings" disabled={preparing || isSending}>
-          <legend class="visually-hidden">Print settings</legend>
-          <label>Paper size
-            <select value={settings.paper} onChange={event => updateSettings({ paper: event.currentTarget.value as PaperSize })}>
-              {paperSizes.map(size => <option key={size}>{size}</option>)}
-            </select>
-          </label>
-          <label>Orientation
-            <select value={settings.orientation} onChange={event => updateSettings({ orientation: event.currentTarget.value as PrintSettings['orientation'] })}>
-              <option value="portrait">Portrait</option>
-              <option value="landscape">Landscape</option>
-            </select>
-          </label>
-          <label>Margins
-            <select value={settings.margin} onChange={event => updateSettings({ margin: Number(event.currentTarget.value) })}>
-              {[0, 5, 10, 15, 20, 25].map(margin => <option key={margin} value={margin}>{margin} mm</option>)}
-            </select>
-          </label>
-          <label>Pages
-            <input type="text" value={settings.pages} placeholder={isPdf ? 'All (e.g. 1-3, 5)' : '1'} disabled={!isPdf}
-              onInput={event => updateSettings({ pages: event.currentTarget.value })} />
-          </label>
-          <label>Pages per sheet
-            <select value={settings.pagesPerSheet} disabled={!isPdf}
-              onChange={event => updateSettings({ pagesPerSheet: Number(event.currentTarget.value) as PrintSettings['pagesPerSheet'] })}>
-              <option value="1">1 per sheet</option>
-              <option value="2">2 per sheet</option>
-              <option value="4">4 per sheet</option>
-            </select>
-          </label>
-          <label>Print sides
-            <select value={settings.sides} onChange={event => updateSettings({ sides: event.currentTarget.value as PrintSettings['sides'] })}>
-              <option value="simplex">Single-sided</option>
-              <option value="long-edge">Double-sided (long edge)</option>
-              <option value="short-edge">Double-sided (short edge)</option>
-            </select>
-          </label>
-          {!isPdf && (
-            <label>Photo fit
-              <select value={settings.fit} onChange={event => updateSettings({ fit: event.currentTarget.value as PrintSettings['fit'] })}>
-                <option value="contain">Fit entire photo</option>
-                <option value="cover">Fill page area (crop)</option>
+      {files.length > 0 && (
+        <>
+          <h3 class="step-label">3. Check the page</h3>
+          <fieldset class="print-settings" disabled={isSending}>
+            <legend class="visually-hidden">Print settings</legend>
+            <label>Copies
+              <input type="number" inputMode="numeric" min="1" max="20" value={settings.copies}
+                onChange={event => {
+                  const copies = Math.min(20, Math.max(1, Math.round(Number(event.currentTarget.value)) || 1))
+                  event.currentTarget.value = String(copies)
+                  update({ copies })
+                }} />
+            </label>
+            <label>Colour
+              <select value={settings.color} onChange={event => update({ color: event.currentTarget.value as PrintSettings['color'] })}>
+                <option value="color">Colour</option>
+                <option value="gray">Greyscale</option>
               </select>
             </label>
+            <label>Pages per sheet
+              <select value={settings.pagesPerSheet}
+                onChange={event => update({ pagesPerSheet: Number(event.currentTarget.value) as PrintSettings['pagesPerSheet'] })}>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            <label>Orientation
+              <select value={settings.orientation} onChange={event => update({ orientation: event.currentTarget.value as PrintSettings['orientation'] })}>
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+          </fieldset>
+          <details class="more-settings">
+            <summary>More options</summary>
+            <fieldset class="print-settings" disabled={isSending}>
+              <legend class="visually-hidden">More print settings</legend>
+              <label>Paper size
+                <select value={settings.paper} onChange={event => update({ paper: event.currentTarget.value as PaperSize })}>
+                  {paperSizes.map(size => <option key={size}>{size}</option>)}
+                </select>
+              </label>
+              <label>Margins
+                <select value={settings.margin} onChange={event => update({ margin: Number(event.currentTarget.value) })}>
+                  {[0, 5, 10, 15, 20, 25].map(margin => <option key={margin} value={margin}>{margin} mm</option>)}
+                </select>
+              </label>
+              <label>Print only pages
+                <input type="text" value={settings.pages} placeholder="All (or 1-3, 5)"
+                  onInput={event => update({ pages: event.currentTarget.value })} />
+              </label>
+              <label>Print sides
+                <select value={settings.sides} onChange={event => update({ sides: event.currentTarget.value as PrintSettings['sides'] })}>
+                  <option value="simplex">One side</option>
+                  <option value="long-edge">Both, flip long edge</option>
+                  <option value="short-edge">Both, flip short edge</option>
+                </select>
+              </label>
+              {hasPhoto && (
+                <label>Photos
+                  <select value={settings.fit} onChange={event => update({ fit: event.currentTarget.value as PrintSettings['fit'] })}>
+                    <option value="contain">Show whole photo</option>
+                    <option value="cover">Fill the space</option>
+                  </select>
+                </label>
+              )}
+            </fieldset>
+          </details>
+
+          {error && <p role="alert">{error}</p>}
+          {!prepared && progress && <p class="hint" role="status">{progress}</p>}
+          {prepared && (
+            <div class={`preview-tray${ready ? '' : ' stale'}`}>
+              <p class="preview-summary" role="status">
+                {progress || `${count(prepared.pages, 'page')} on ${count(prepared.sheets, 'sheet')}${settings.copies > 1 ? `, ${settings.copies} copies` : ''}`}
+              </p>
+              <PdfPreview file={prepared.file} />
+            </div>
           )}
-        </fieldset>
+
+          {!isSending && (
+            <button type="button" class="send-button" disabled={!isConnected || !ready || !prepared}
+              onClick={() => {
+                if (!prepared) return
+                setSent(true)
+                onSendFile(prepared.file, settings.paper, settings.copies)
+              }}>
+              {isConnected ? sent ? 'Send again' : 'Send to laptop' : 'Connect to a laptop to send'}
+            </button>
+          )}
+        </>
       )}
-      {selected && !isSending && (
-        <button disabled={oversized || preparing} class={prepared ? 'secondary' : ''} onClick={showPreview}>{preparing ? 'Preparing preview…' : prepared ? 'Refresh preview' : 'Preview'}</button>
-      )}
-      {prepared && <PdfPreview file={prepared} />}
-      {prepared && !isSending && (
-        <button disabled={!isConnected} onClick={() => onSendFile(prepared, settings.paper)}>Send to laptop</button>
-      )}
+
       {isSending && (
         <div id="send-progress">
           <div class="progress-row">
-            <div class="ink-bar" role="progressbar" aria-label="File transfer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(sendProgress * 100)}>
-              <span style={{ clipPath: `inset(0 ${100 - sendProgress * 100}% 0 0)` }} />
-            </div>
-            {sendProgress < 1 && <button class="cancel-btn" onClick={onCancelSend}>Cancel</button>}
+            <progress aria-label="File transfer progress" value={sendProgress} max={1} />
+            {sendProgress < 1 && <button type="button" class="secondary" onClick={onCancelSend}>Cancel</button>}
           </div>
           <span id="send-progress-text">
             {sendProgress === 1 ? 'Waiting for the laptop…' : `Sending ${fileName}… ${Math.round(sendProgress * 100)}%`}
           </span>
         </div>
       )}
-      {!isConnected && !selected && <p class="hint">Connect first, then choose a PDF or photo up to 25 MB.</p>}
-      {error && <p role="alert">{error}</p>}
-      {sendStatus && <p class="send-status" role="status">{sendStatus}</p>}
+      {sent && !isSending && sendStatus && (
+        <div class="send-status">
+          <p role="status">{sendStatus}</p>
+          <button type="button" class="muted-btn" onClick={() => changeFiles([])}>Print something else</button>
+        </div>
+      )}
     </div>
   )
 }

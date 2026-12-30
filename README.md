@@ -4,7 +4,7 @@ Send a PDF or photo from your phone to a laptop, set up the page first, and prin
 
 **[Open the web app](https://cloud-printing-lb.vercel.app/)** on a laptop, then scan its QR code with your phone.
 
-![A phone connected to a laptop sets a PDF to two pages per sheet, previews it and submits it. The laptop receives the PDF.](docs/images/demo.gif)
+![A phone adds a PDF and a photo, sets two pages per sheet, greyscale and two copies, and sends the result. It appears in the laptop's received list.](docs/images/demo.gif)
 
 *Recorded with the real app in two browser windows on one computer, using a local relay for pairing. No physical printer involved.*
 
@@ -14,8 +14,11 @@ This project started from [printer.party](https://github.com/bemayr/printer.part
 
 I added:
 
-- **Page setup on the phone:** paper size, orientation, margins, page ranges, 1, 2 or 4 pages per sheet, and fit or crop for photos.
-- **An exact preview:** the PDF you check on the phone is the same file the laptop gets. Changing a setting means previewing again.
+- **Several files in one job:** combine PDFs and photos, reorder them, and print them as one document.
+- **Page setup on the phone:** copies, greyscale, 1, 2 or 4 pages per sheet, orientation, paper size, margins, page ranges, print sides, and fit or fill for photos.
+- **A live preview:** it updates as you change settings, and it's the same PDF the laptop gets.
+- **A received list on the laptop:** the last 10 files, each with a Print button that opens the print dialog.
+- **New code:** one tap disconnects every phone using the old code.
 - **Receipts:** the phone is told what happened on the laptop, or that no confirmation arrived.
 - **A Windows receiver:** a small local Node.js server that saves each PDF and can print it without anyone at the laptop.
 - **A redesigned interface and icon.** The page is drawn as a printer, with sheets feeding out of it.
@@ -34,7 +37,7 @@ sequenceDiagram
     Note over P: Page setup and preview, on the phone
     P->>L: Prepared PDF over WebRTC
     L->>P: Receipt
-    Note over L: Download the PDF, or save and print it with the receiver
+    Note over L: Press Print, or let the receiver save and print it
 ```
 
 The relays only help the two devices find each other. The file goes over an encrypted WebRTC connection between them.
@@ -49,13 +52,13 @@ The relays only help the two devices find each other. The file goes over an encr
 
 ## Limits to know about
 
-- **The four-character code is the only lock.** Anyone who has it can connect while the laptop tab is open, and there is no approve button. Close the tab when you're done.
+- **The four-character code is the only lock.** Anyone who has it can connect while the laptop tab is open, and there is no approve button. Press **New code** to disconnect everyone, and close the tab when you're done.
 - **PDF pages become images.** Text in the PDF that arrives can't be selected or searched, and very fine print can look softer than the original.
-- **25 MB maximum**, before and after page setup. Password-protected PDFs don't work.
+- **25 MB maximum for the finished PDF**, and 100 MB for the files you pick. Password-protected PDFs don't work.
 - **Strict networks can block pairing.** Some campus or guest Wi-Fi stops direct connections, and there is no fallback server for the file.
-- **Automatic printing is Windows only.** Without the receiver, you open the PDF on the laptop and print it yourself.
+- **Automatic printing is Windows only.** Without the receiver, you press **Print** on the laptop and set the copies in the print dialog.
 - **"Sent to the printer" isn't proof of paper.** It means the print job was handed over, not that pages came out.
-- **There are no automated tests yet.**
+- **Automated tests only cover page ranges and sheet layout** (`npm test`). Pairing and transfers are checked by hand.
 
 ## Print automatically on Windows
 
@@ -110,7 +113,7 @@ npm run dev
 
 On Windows PowerShell, use `npm.cmd` if `npm` is blocked. The receiver serves the built site, so run `npm run build` before `npm run receiver`. `npm run build` writes a static site to `dist/`, which any HTTPS static host can serve.
 
-For a pull request, run the build, test the flow you changed with a sample PDF that has no personal information, and say what you checked. [CLAUDE.md](CLAUDE.md) maps out the source files.
+For a pull request, run `npm test` and the build, test the flow you changed with a sample PDF that has no personal information, and say what you checked. [CLAUDE.md](CLAUDE.md) maps out the source files.
 
 ## License
 

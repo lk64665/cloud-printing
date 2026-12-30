@@ -51,11 +51,13 @@ export default function PdfPreview({ file }: { file: File }) {
 
   useEffect(() => {
     if (!pdf) return
+    if (page > pdf.numPages) {
+      setPage(1)
+      return
+    }
     let cancelled = false
     let rendering: RenderTask | undefined
     const container = pageContainer.current
-    container?.replaceChildren()
-    setStatus('Rendering page…')
     setError('')
 
     async function renderPage(document: PDFDocumentProxy) {

@@ -27,6 +27,8 @@ const contentTypes = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
 }
@@ -87,7 +89,7 @@ async function listPrinters() {
     .sort((first, second) => first.name.localeCompare(second.name))
 }
 
-async function printPdf(path, paper, printerName) {
+async function printPdf(path, paper, printerName, copies) {
   if (!printerName || process.platform !== 'win32') return 'Saved on the laptop.'
   try {
     const printers = await listPrinters()
@@ -95,7 +97,7 @@ async function printPdf(path, paper, printerName) {
       return 'Saved on the laptop. The selected printer is unavailable.'
     }
 
-    const settings = paper ? `noscale,paper=${paper}` : 'noscale'
+    const settings = ['noscale', paper && `paper=${paper}`, copies > 1 && `${copies}x`].filter(Boolean).join(',')
     await run(sumatra, ['-silent', '-print-to', printerName, '-print-settings', settings, path], {
       windowsHide: true, timeout: 45_000,
     })
@@ -134,7 +136,9 @@ async function receivePdf(request, response, url) {
   }
   const path = await savePdf(url.searchParams.get('name') || 'document', data)
   console.log(`Saved ${path}`)
-  const message = await printPdf(path, paperSizes.get(url.searchParams.get('paper')), printer)
+  const requested = Number(url.searchParams.get('copies') ?? 1)
+  const copies = Number.isInteger(requested) && requested >= 1 && requested <= 20 ? requested : 1
+  const message = await printPdf(path, paperSizes.get(url.searchParams.get('paper')), printer, copies)
   reply(response, 200, { message })
 }
 

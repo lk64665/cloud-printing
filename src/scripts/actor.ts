@@ -32,9 +32,24 @@ function downloadPdf(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
+function receivedPdf(data: ArrayBuffer, metadata: FileMetadata, note = '') {
+  const stem = metadata.name.replace(/\.pdf$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().slice(0, 120)
+  return {
+    id: metadata.jobId,
+    file: new File([data], (stem || 'document') + '.pdf', { type: 'application/pdf' }),
+    copies: copyCount(metadata.copies),
+    time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    note,
+  }
+}
+
+const copyCount = (value: unknown) =>
+  Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 20 ? Number(value) : 1
+
 async function saveReceivedFile(data: ArrayBuffer, metadata: FileMetadata) {
   const params = new URLSearchParams({ name: metadata.name })
   if (metadata.paper) params.set('paper', metadata.paper)
+  params.set('copies', String(copyCount(metadata.copies)))
   const response = await fetch(`./api/print?${params}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/pdf' },
@@ -76,15 +91,15 @@ const roomActorImpl = fromCallback<AppEvent, RoomActorInput>(({ input, sendBack 
       try {
         if (await receiverConfig) {
           message = await saveReceivedFile(data, metadata)
+          if (message.startsWith('Saved')) sendBack({ type: 'PDF_RECEIVED', item: receivedPdf(data, metadata, message) })
         } else if (data.byteLength > 25 * 1024 * 1024 ||
           new TextDecoder().decode(data.slice(0, 5)) !== '%PDF-') {
           message = 'The laptop rejected the file. Send a PDF up to 25 MB.'
         } else {
-          const stem = metadata.name.replace(/\.pdf$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().slice(0, 120)
-          const file = new File([data], (stem || 'document') + '.pdf', { type: 'application/pdf' })
-          sendBack({ type: 'PDF_RECEIVED', file })
-          downloadPdf(file)
-          message = 'Received by the laptop. Check its browser downloads.'
+          const item = receivedPdf(data, metadata)
+          sendBack({ type: 'PDF_RECEIVED', item })
+          downloadPdf(item.file)
+          message = 'The laptop has it. Press Print there.'
         }
       } catch (error) {
         console.error('Receiving PDF:', error)
@@ -123,6 +138,7 @@ const fileTransferActorImpl = fromCallback<AppEvent, FileTransferActorInput>(({ 
     type: input.file.type,
     size: input.file.size,
     paper: input.paper,
+    copies: input.copies,
   }
 
   if (postFile) {

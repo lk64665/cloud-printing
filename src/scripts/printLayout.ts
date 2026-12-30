@@ -1,19 +1,41 @@
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
-import { defaultSettings, formatPhoto } from './formatPhoto'
-import type { PhotoSettings } from './formatPhoto'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
+import { selectedPages, sheetCells } from './pages'
 
-export interface PrintSettings extends PhotoSettings {
+export const paperSizes = ['A4', 'Letter', 'A5', 'Legal'] as const
+export type PaperSize = typeof paperSizes[number]
+
+export interface PrintSettings {
+  paper: PaperSize
+  orientation: 'portrait' | 'landscape'
+  margin: number
+  fit: 'contain' | 'cover'
+  color: 'color' | 'gray'
   pages: string
   pagesPerSheet: 1 | 2 | 4
   sides: 'simplex' | 'long-edge' | 'short-edge'
+  copies: number
 }
 
 export const defaultPrintSettings: PrintSettings = {
-  ...defaultSettings,
+  paper: 'A4',
+  orientation: 'portrait',
+  margin: 10,
+  fit: 'contain',
+  color: 'color',
   pages: '',
   pagesPerSheet: 1,
   sides: 'simplex',
+  copies: 1,
 }
+
+export interface PreparedPrint { file: File; pages: number; sheets: number }
+
+type Source = { pdf: PDFDocumentProxy; page: number } | { photo: File }
+
+const PIXELS_PER_POINT = 200 / 72
+
+export const isPdf = (file: File) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
 
 export async function openPdf(file: File) {
   const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs')
@@ -23,91 +45,148 @@ export async function openPdf(file: File) {
   return loading
 }
 
-export function selectedPages(range: string, count: number): number[] {
-  if (!range.trim()) return Array.from({ length: count }, (_, index) => index + 1)
-
-  const pages = new Set<number>()
-  for (const part of range.split(',')) {
-    const match = /^(\d+)\s*(?:-\s*(\d+))?$/.exec(part.trim())
-    const first = Number(match?.[1])
-    const last = Number(match?.[2] ?? first)
-    if (!match || first < 1 || last < first || last > count) {
-      throw new Error(`Enter page numbers or ranges between 1 and ${count}, for example 1-3, 5.`)
-    }
-    for (let page = first; page <= last; page++) pages.add(page)
+async function loadPhoto(file: File) {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    return image
+  } catch {
+    throw new Error(`Could not read ${file.name}. Try a JPEG or PNG copy.`)
+  } finally {
+    URL.revokeObjectURL(url)
   }
-  return [...pages]
 }
 
-export async function preparePrint(file: File, isPdf: boolean, settings: PrintSettings) {
-  const { PDFDocument, Duplex, PageSizes, PrintScaling } = await import('pdf-lib')
-  let pdf
+function toGray(context: CanvasRenderingContext2D, width: number, height: number) {
+  const image = context.getImageData(0, 0, width, height)
+  const data = image.data
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = data[i + 1] = data[i + 2] = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114
+  }
+  context.putImageData(image, 0, 0)
+}
 
-  if (!isPdf) {
-    selectedPages(settings.pages, 1)
-    const formatted = await formatPhoto(file, settings)
-    pdf = await PDFDocument.load(await formatted.file.arrayBuffer())
+/** Draws one page or photo on the canvas and returns its size in points. */
+async function drawSource(source: Source, canvas: HTMLCanvasElement, maxWidth: number, maxHeight: number, settings: PrintSettings) {
+  const context = canvas.getContext('2d', { willReadFrequently: settings.color === 'gray' })
+  if (!context) throw new Error('Could not prepare the preview on this device.')
+  const resize = (width: number, height: number) => {
+    canvas.width = Math.max(1, Math.round(width * PIXELS_PER_POINT))
+    canvas.height = Math.max(1, Math.round(height * PIXELS_PER_POINT))
+  }
+  let width: number
+  let height: number
+
+  if ('photo' in source) {
+    const image = await loadPhoto(source.photo)
+    const cover = settings.fit === 'cover'
+    const scale = (cover ? Math.max : Math.min)(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight)
+    const imageWidth = image.naturalWidth * scale
+    const imageHeight = image.naturalHeight * scale
+    width = cover ? maxWidth : imageWidth
+    height = cover ? maxHeight : imageHeight
+    resize(width, height)
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image,
+      (width - imageWidth) / 2 * PIXELS_PER_POINT, (height - imageHeight) / 2 * PIXELS_PER_POINT,
+      imageWidth * PIXELS_PER_POINT, imageHeight * PIXELS_PER_POINT)
   } else {
-    const loading = await openPdf(file)
+    const page = await source.pdf.getPage(source.page)
     try {
-      const source = await loading.promise.catch(() => {
-        throw new Error('Could not read this PDF. Choose a valid, unlocked copy.')
-      })
-      const pages = selectedPages(settings.pages, source.numPages)
-      pdf = await PDFDocument.create()
-
-      const [short, long] = PageSizes[settings.paper]
-      const landscape = settings.orientation === 'landscape'
-      const width = landscape ? long : short
-      const height = landscape ? short : long
-      const columns = settings.pagesPerSheet === 1 || (settings.pagesPerSheet === 2 && !landscape) ? 1 : 2
-      const rows = settings.pagesPerSheet / columns
-      const margin = settings.margin * 72 / 25.4
-      const gap = settings.pagesPerSheet === 1 ? 0 : 6
-      const cellWidth = (width - 2 * margin - (columns - 1) * gap) / columns
-      const cellHeight = (height - 2 * margin - (rows - 1) * gap) / rows
-      const canvas = document.createElement('canvas')
-
-      for (let offset = 0; offset < pages.length; offset += settings.pagesPerSheet) {
-        const sheet = pdf.addPage([width, height])
-        for (const [index, number] of pages.slice(offset, offset + settings.pagesPerSheet).entries()) {
-          const page = await source.getPage(number)
-          const natural = page.getViewport({ scale: 1 })
-          const scale = Math.min(cellWidth / natural.width, cellHeight / natural.height)
-          const viewport = page.getViewport({ scale: scale * 2.5 })
-          canvas.width = Math.max(1, Math.ceil(viewport.width))
-          canvas.height = Math.max(1, Math.ceil(viewport.height))
-          try {
-            await page.render({ canvas, viewport, intent: 'print', background: '#fff' }).promise
-            const image = await pdf.embedJpg(canvas.toDataURL('image/jpeg', 0.93))
-            const imageWidth = natural.width * scale
-            const imageHeight = natural.height * scale
-            sheet.drawImage(image, {
-              x: margin + index % columns * (cellWidth + gap) + (cellWidth - imageWidth) / 2,
-              y: height - margin - Math.floor(index / columns) * (cellHeight + gap)
-                - (cellHeight + imageHeight) / 2,
-              width: imageWidth,
-              height: imageHeight,
-            })
-          } finally {
-            page.cleanup()
-          }
-        }
-      }
+      const natural = page.getViewport({ scale: 1 })
+      const scale = Math.min(maxWidth / natural.width, maxHeight / natural.height)
+      width = natural.width * scale
+      height = natural.height * scale
+      resize(width, height)
+      await page.render({
+        canvas, viewport: page.getViewport({ scale: scale * PIXELS_PER_POINT }), intent: 'print', background: '#fff',
+      }).promise
     } finally {
-      if (!loading.destroyed) await loading.destroy()
+      page.cleanup()
     }
   }
+  if (settings.color === 'gray') toGray(context, canvas.width, canvas.height)
+  return { width, height }
+}
 
-  const preferences = pdf.catalog.getOrCreateViewerPreferences()
-  preferences.setPrintScaling(PrintScaling.None)
-  preferences.setPickTrayByPDFSize(true)
-  preferences.setDuplex({
-    simplex: Duplex.Simplex,
-    'long-edge': Duplex.DuplexFlipLongEdge,
-    'short-edge': Duplex.DuplexFlipShortEdge,
-  }[settings.sides])
+function toJpeg(canvas: HTMLCanvasElement) {
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob.arrayBuffer())
+      else reject(new Error('Could not prepare a page on this device.'))
+    }, 'image/jpeg', 0.93)
+  })
+}
 
-  const name = file.name.replace(/\.[^.]+$/, '') || 'document'
-  return new File([new Uint8Array(await pdf.save())], `${name}.pdf`, { type: 'application/pdf' })
+/** Combines PDFs and photos, in order, into the exact PDF that will be printed. */
+export async function preparePrint(
+  files: File[], settings: PrintSettings, signal: AbortSignal, onProgress: (done: number, total: number) => void,
+): Promise<PreparedPrint> {
+  const { PDFDocument, Duplex, PageSizes, PrintScaling } = await import('pdf-lib')
+  const loadings: PDFDocumentLoadingTask[] = []
+
+  try {
+    const sources: Source[] = []
+    for (const file of files) {
+      signal.throwIfAborted()
+      if (!isPdf(file)) {
+        sources.push({ photo: file })
+        continue
+      }
+      const loading = await openPdf(file)
+      loadings.push(loading)
+      const pdf = await loading.promise.catch(() => {
+        throw new Error(`Could not read ${file.name}. Choose a valid PDF without a password.`)
+      })
+      for (let page = 1; page <= pdf.numPages; page++) sources.push({ pdf, page })
+    }
+
+    const chosen = selectedPages(settings.pages, sources.length).map(page => sources[page - 1])
+    const output = await PDFDocument.create()
+    const [short, long] = PageSizes[settings.paper]
+    const size: [number, number] = settings.orientation === 'landscape' ? [long, short] : [short, long]
+    const cells = sheetCells(...size, settings.pagesPerSheet, settings.margin)
+    const canvas = document.createElement('canvas')
+    let sheet = output.addPage(size)
+
+    for (const [index, source] of chosen.entries()) {
+      signal.throwIfAborted()
+      onProgress(index + 1, chosen.length)
+      if (index && index % cells.length === 0) sheet = output.addPage(size)
+      const cell = cells[index % cells.length]
+      const drawn = await drawSource(source, canvas, cell.width, cell.height, settings)
+      const image = await output.embedJpg(await toJpeg(canvas))
+      sheet.drawImage(image, {
+        x: cell.x + (cell.width - drawn.width) / 2,
+        y: cell.y + (cell.height - drawn.height) / 2,
+        ...drawn,
+      })
+    }
+
+    const preferences = output.catalog.getOrCreateViewerPreferences()
+    preferences.setPrintScaling(PrintScaling.None)
+    preferences.setPickTrayByPDFSize(true)
+    if (settings.copies > 1) preferences.setNumCopies(settings.copies)
+    preferences.setDuplex({
+      simplex: Duplex.Simplex,
+      'long-edge': Duplex.DuplexFlipLongEdge,
+      'short-edge': Duplex.DuplexFlipShortEdge,
+    }[settings.sides])
+
+    const stem = files[0].name.replace(/\.[^.]+$/, '') || 'document'
+    const name = files.length > 1 ? `${stem} and ${files.length - 1} more` : stem
+    const bytes = new Uint8Array(await output.save())
+    signal.throwIfAborted()
+    return {
+      file: new File([bytes], `${name}.pdf`, { type: 'application/pdf' }),
+      pages: chosen.length,
+      sheets: output.getPageCount(),
+    }
+  } finally {
+    for (const loading of loadings) if (!loading.destroyed) await loading.destroy().catch(() => {})
+  }
 }

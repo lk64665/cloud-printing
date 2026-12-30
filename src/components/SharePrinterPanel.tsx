@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { useSelector } from '@xstate/react'
 import { actor, receiverConfig } from '../scripts/actor'
 import QRCode from 'react-qr-code'
+import ReceivedFile from './ReceivedFile'
 import './SharePrinterPanel.css'
 
 interface Printer { name: string; available: boolean }
@@ -13,9 +14,8 @@ export default function SharePrinterPanel() {
   const activeTab = useSelector(actor, (s) => s.context.activeTab)
 
   const isSending = useSelector(actor, (s) => s.matches('printing'))
-  const receivedFile = useSelector(actor, (s) => s.context.receivedFile)
+  const received = useSelector(actor, (s) => s.context.received)
   const [senderUrl, setSenderUrl] = useState(window.location.href)
-  const [receivedUrl, setReceivedUrl] = useState('')
   const [hasReceiver, setHasReceiver] = useState(false)
   const [printers, setPrinters] = useState<Printer[]>([])
   const [selectedPrinter, setSelectedPrinter] = useState('')
@@ -62,13 +62,6 @@ export default function SharePrinterPanel() {
     })
   }, [])
 
-  useEffect(() => {
-    if (!receivedFile) return
-    const url = URL.createObjectURL(receivedFile)
-    setReceivedUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [receivedFile])
-
   const roomUrl = new URL(senderUrl)
   roomUrl.hash = roomId
 
@@ -92,7 +85,15 @@ export default function SharePrinterPanel() {
           </>
         )}
         <p class="room-id-display">{roomId}</p>
-        <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
+        <div class="connect-status">
+          <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
+          {!isSending && (
+            <button type="button" class="muted-btn" title="Disconnects any phone using the old code"
+              onClick={() => actor.send({ type: 'NEW_CODE' })}>
+              New code
+            </button>
+          )}
+        </div>
         {hasReceiver && !isSending && (
           <div class="printer-picker">
             <label for="output-printer">Printer</label>
@@ -118,11 +119,11 @@ export default function SharePrinterPanel() {
             {printerError && <p role="alert">{printerError}</p>}
           </div>
         )}
-        {receivedFile && receivedUrl && (
-          <div class="received-document" role="status" key={receivedUrl}>
-            <p>Received {receivedFile.name}</p>
-            <a href={receivedUrl} download={receivedFile.name}>Download again</a>
-            <a href={receivedUrl} target="_blank" rel="noopener">Open PDF to print</a>
+        {received.length > 0 && (
+          <div class="received" aria-live="polite">
+            <h3>Received files</h3>
+            <ul>{received.map(item => <ReceivedFile key={item.id} item={item} />)}</ul>
+            <p class="hint">This list clears when you close or reload the tab.</p>
           </div>
         )}
       </section>
