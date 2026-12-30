@@ -2,31 +2,14 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 ---
 
-<header class="printer">
-  <div class="printer-top">
-    <img src={`${base}/icon.svg`} alt="" width="48" height="48" />
-    <h1>Cloud Printing</h1>
-    <button id="info-btn" class="printer-btn" type="button">How it works</button>
-  </div>
-  <slot />
-  <div class="printer-slot" aria-hidden="true"></div>
+<header class="site-header wrap">
+  <a class="brand" href={`${base}/`}>
+    <img src={`${base}/icon.svg`} alt="" width="36" height="36" />
+    Cloud Printing
+  </a>
+  <nav aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/lk64665/cloud-printing">GitHub</a>
+  </nav>
 </header>
-
-<dialog id="info" aria-labelledby="info-title">
-  <h2 id="info-title">How it works</h2>
-  <ol>
-    <li>Open this site on the laptop. It shows a QR code and a four-character code.</li>
-    <li>Scan the QR code with your phone, or type the code there.</li>
-    <li>Choose PDFs or photos. The preview shows exactly what will print.</li>
-    <li>Tap <strong>Send to laptop</strong>. Then press <strong>Print</strong> on the laptop.</li>
-  </ol>
-  <p>The file goes from your phone to the laptop. It isn’t uploaded to a server.</p>
-  <p>Anyone with the code can connect while the laptop tab is open, so close the tab when you’re done.</p>
-  <form method="dialog"><button>Close</button></form>
-</dialog>
-
-<script>
-  const info = document.getElementById('info') as HTMLDialogElement
-  document.getElementById('info-btn')!.addEventListener('click', () => info.showModal())
-  info.addEventListener('click', event => { if (event.target === info) info.close() })
-</script>

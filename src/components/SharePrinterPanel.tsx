@@ -73,27 +73,24 @@ export default function SharePrinterPanel() {
 
   return (
     <div id="tab-room" class={`tab-panel${activeTab === 'room' ? ' active' : ''}`}>
-      <section id="room-section">
-        <h2 class="panel-title">Scan to print here</h2>
+      <div class="pane">
+        <h2 class="panel-title">Receive on this laptop</h2>
         {isSending ? (
-          <p class="room-hint">Disconnect from the other laptop to share this device.</p>
+          <p class="hint">Disconnect from the other laptop to share this device.</p>
         ) : (
-          <>
-            <p class="room-hint">Point your phone camera at the code. Keep this tab open.</p>
-            <QRCode id="room-qr" value={roomUrl.href} size={232} fgColor="#161616" bgColor="#ffffff" />
-            <p class="room-hint">Or type this code on your phone:</p>
-          </>
+          <div class="pairing">
+            <QRCode id="room-qr" value={roomUrl.href} size={220} fgColor="#0d2d2a" bgColor="#ffffff" />
+            <div>
+              <p>Scan this with your phone, or open this site there and type:</p>
+              <p class="room-id-display">{roomId}</p>
+              <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
+              <button type="button" class="muted-btn" title="Disconnects any phone using the old code"
+                onClick={() => actor.send({ type: 'NEW_CODE' })}>
+                New code
+              </button>
+            </div>
+          </div>
         )}
-        <p class="room-id-display">{roomId}</p>
-        <div class="connect-status">
-          <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
-          {!isSending && (
-            <button type="button" class="muted-btn" title="Disconnects any phone using the old code"
-              onClick={() => actor.send({ type: 'NEW_CODE' })}>
-              New code
-            </button>
-          )}
-        </div>
         {hasReceiver && !isSending && (
           <div class="printer-picker">
             <label for="output-printer">Printer</label>
@@ -126,7 +123,7 @@ export default function SharePrinterPanel() {
             <p class="hint">This list clears when you close or reload the tab.</p>
           </div>
         )}
-      </section>
+      </div>
     </div>
   )
 }
