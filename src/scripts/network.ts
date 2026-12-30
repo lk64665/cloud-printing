@@ -16,6 +16,14 @@ export const iceServers = [
   { urls: 'stun:stun.cloudflare.com:3478' },
 ]
 
+const open = new Set<RTCPeerConnection>()
+
+/** Trystero keeps spare connections after leaving a room. Close them before joining again. */
+export function closeAllConnections() {
+  for (const connection of open) connection.close()
+  open.clear()
+}
+
 const NativePeerConnection = globalThis.RTCPeerConnection as typeof RTCPeerConnection | undefined
 
 export const QuickPeerConnection = NativePeerConnection && class extends NativePeerConnection {
@@ -24,6 +32,7 @@ export const QuickPeerConnection = NativePeerConnection && class extends NativeP
 
   constructor(config?: RTCConfiguration) {
     super(config)
+    open.add(this)
     this.addEventListener('icecandidate', event => {
       if (event.candidate?.type === 'srflx') setTimeout(() => this.#finish(), ICE_SETTLE)
     })
@@ -33,6 +42,11 @@ export const QuickPeerConnection = NativePeerConnection && class extends NativeP
     if (this.#enough || this.signalingState === 'closed') return
     this.#enough = true
     this.dispatchEvent(new Event(ICE_EVENT))
+  }
+
+  override close() {
+    open.delete(this)
+    super.close()
   }
 
   override async setLocalDescription(description?: RTCLocalSessionDescriptionInit) {
@@ -47,8 +61,6 @@ export const QuickPeerConnection = NativePeerConnection && class extends NativeP
     return this.#enough ? 'complete' : super.iceGatheringState
   }
 }
-
-export const FAST_FILES = 'fast-files-1'
 
 const CHANNEL_ID = 100
 const CHUNK = 64 * 1024

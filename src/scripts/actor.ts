@@ -1,17 +1,19 @@
 import { createActor, fromCallback } from 'xstate'
-import { createBrowserInspector } from '@statelyai/inspect'
-import { joinRoom } from 'trystero/nostr'
-import type { ActionSender, JsonValue } from 'trystero'
+import { getRelaySockets, joinRoom } from 'trystero/nostr'
+import type { JsonValue } from 'trystero'
+import { isCustomerCode, readShopAddress, shopCode } from './codes'
+import { checkShop, cleanName, codeForCustomer, customerIdFor, loadShop, proveShop } from './identity'
+import type { ShopProof } from './identity'
 import { printerPartyMachine } from './machine'
-import type { FileMetadata, AppEvent, RoomActorInput, FileTransferActorInput } from './machine'
-import { describeRoute, FAST_FILES, iceServers, openFileChannel, QuickPeerConnection, receiveFiles, sendFileOver } from './network'
-import { generateRoomId, isValidRoomId } from './utils'
+import type { FileMetadata, AppEvent, ReceivedPdf, RoomActorInput, FileTransferActorInput } from './machine'
+import { closeAllConnections, describeRoute, iceServers, openFileChannel, QuickPeerConnection, receiveFiles, sendFileOver } from './network'
 
 const MAX_FILE = 25 * 1024 * 1024
+const MAX_WAITING = 60
+const MAX_WAITING_BYTES = 400 * 1024 * 1024
+const AUTO_PRINT_KEY = 'cloud-printing-auto-print'
 
-const inspector = createBrowserInspector({ autoStart: false })
-let sendFile: ActionSender<ArrayBuffer> | undefined
-let fastChannel: { peerId: string; channel: RTCDataChannel; maxMessage: number; connection: RTCPeerConnection } | undefined
+let fileChannel: { peerId: string; channel: RTCDataChannel; maxMessage: number; connection: RTCPeerConnection } | undefined
 export const receiverConfig: Promise<{ senderUrl: string } | null> =
   ['127.0.0.1', 'localhost'].includes(location.hostname)
     ? fetch('./api/receiver')
@@ -25,127 +27,239 @@ export const receiverConfig: Promise<{ senderUrl: string } | null> =
 
 let onReceipt: ((peerId: string, jobId: string, message: string) => void) | undefined
 
-function downloadPdf(file: File) {
-  const url = URL.createObjectURL(file)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = file.name
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+export const autoPrint = {
+  get: () => {
+    try {
+      return localStorage.getItem(AUTO_PRINT_KEY) === 'yes'
+    } catch {
+      return false
+    }
+  },
+  set: (on: boolean) => {
+    try {
+      localStorage.setItem(AUTO_PRINT_KEY, on ? 'yes' : 'no')
+    } catch {
+      // Without storage the choice can't be kept, so jobs keep waiting for a click.
+    }
+  },
 }
 
-function receivedPdf(data: ArrayBuffer, metadata: FileMetadata, note = '') {
+const within = (value: unknown, max: number) =>
+  Number.isInteger(value) && Number(value) >= 1 && Number(value) <= max ? Number(value) : 1
+
+function receivedPdf(data: ArrayBuffer, metadata: FileMetadata, customer: string): ReceivedPdf {
   const stem = metadata.name.replace(/\.pdf$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().slice(0, 120)
   return {
-    id: metadata.jobId,
-    file: new File([data], (stem || 'document') + '.pdf', { type: 'application/pdf' }),
-    copies: copyCount(metadata.copies),
+    id: crypto.randomUUID(),
+    file: new File([data], `${customer} ${stem || 'document'}.pdf`, { type: 'application/pdf' }),
+    customer,
+    paper: metadata.paper,
+    sheets: within(metadata.sheets, 10_000),
+    copies: within(metadata.copies, 20),
     time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-    note,
+    note: '',
+    printed: false,
   }
 }
 
-const copyCount = (value: unknown) =>
-  Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 20 ? Number(value) : 1
-
-async function saveReceivedFile(data: ArrayBuffer, metadata: FileMetadata) {
-  const params = new URLSearchParams({ name: metadata.name })
-  if (metadata.paper) params.set('paper', metadata.paper)
-  params.set('copies', String(copyCount(metadata.copies)))
+/** Saves and prints through the Windows receiver. */
+export async function printThroughReceiver(item: ReceivedPdf) {
+  const params = new URLSearchParams({ name: item.file.name, copies: String(item.copies) })
+  if (item.paper) params.set('paper', item.paper)
   const response = await fetch(`./api/print?${params}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/pdf' },
-    body: data,
+    body: item.file,
     signal: AbortSignal.timeout(75_000),
   })
   const result = await response.json()
   if (typeof result.message !== 'string') throw new Error('Invalid response from the laptop receiver.')
-  return result.message
+  return result.message as string
+}
+
+/** Only one tab may answer for a shop. The next tab takes over when it closes. */
+function onlyTab(signal: AbortSignal, onWait: () => void, run: () => void) {
+  if (!navigator.locks) return run()
+  const hold = () => new Promise<void>(resolve => {
+    if (signal.aborted) return resolve()
+    signal.addEventListener('abort', () => resolve())
+    run()
+  })
+  void navigator.locks.request('cloud-printing-shop', { ifAvailable: true }, lock => lock ? hold() : 'busy').then(result => {
+    if (result !== 'busy' || signal.aborted) return
+    onWait()
+    return navigator.locks.request('cloud-printing-shop', { signal }, hold)
+  }).catch(() => {})
 }
 
 const roomActorImpl = fromCallback<AppEvent, RoomActorInput>(({ input, sendBack }) => {
-  const room = joinRoom({
-    appId: 'cloud-printing',
-    relayRedundancy: 10,
-    rtcConfig: { iceServers },
-    ...(QuickPeerConnection && { rtcPolyfill: QuickPeerConnection }),
-  }, input.roomId)
-  const [announceReceiver, getReceiver] = room.makeAction<string>('receiver')
-  const [askForReceiver, getReceiverRequest] = room.makeAction<string>('receiver-req')
-  const [postFile, getFile] = room.makeAction<ArrayBuffer>('file')
-  const [postReceipt, getReceipt] = room.makeAction<{ jobId: string; message: string }>('receipt')
+  const stopped = new AbortController()
+  let leave: (() => Promise<void>) | undefined
+  let restarting = false
+  let busy = 0 // Files arriving or being saved right now.
 
-  const acceptFile = async (data: ArrayBuffer, peerId: string, rawMetadata: unknown) => {
-    const metadata = rawMetadata as unknown as FileMetadata | undefined
-    if (!metadata || typeof metadata.jobId !== 'string' || typeof metadata.name !== 'string') return
-    let message: string
-    try {
-      if (await receiverConfig) {
-        message = await saveReceivedFile(data, metadata)
-        if (message.startsWith('Saved')) sendBack({ type: 'PDF_RECEIVED', item: receivedPdf(data, metadata, message) })
-      } else if (data.byteLength > MAX_FILE ||
-        new TextDecoder().decode(data.slice(0, 5)) !== '%PDF-') {
-        message = 'The laptop rejected the file. Send a PDF up to 25 MB.'
-      } else {
-        const item = receivedPdf(data, metadata)
-        sendBack({ type: 'PDF_RECEIVED', item })
-        downloadPdf(item.file)
-        message = 'The laptop has it. Press Print there.'
-      }
-    } catch (error) {
-      console.error('Receiving PDF:', error)
-      message = 'The laptop could not confirm saving the PDF. Check the site open on the laptop.'
+  function join() {
+    const room = joinRoom({
+      appId: 'cloud-printing-shops',
+      relayRedundancy: 10,
+      rtcConfig: { iceServers },
+      ...(QuickPeerConnection && { rtcPolyfill: QuickPeerConnection }),
+    }, shopCode(input.address))
+    leave = () => {
+      // Trystero stays silent about peers when we are the one leaving.
+      for (const peerId of Object.keys(room.getPeers())) sendBack({ type: 'PEER_LEFT', peerId })
+      return room.leave() as unknown as Promise<void>
     }
-    void postReceipt({ jobId: metadata.jobId, message }, peerId).catch(console.error)
-  }
 
-  const offerReceiver = (peerId: string) => {
-    void announceReceiver(FAST_FILES, peerId).catch(console.error)
-  }
+    const [sendProof, getProof] = room.makeAction<JsonValue>('shop')
+    const [askForProof, getProofRequest] = room.makeAction<string>('shop-req')
+    const [sendCustomer, getCustomer] = room.makeAction<string>('customer')
+    const [sendWelcome, getWelcome] = room.makeAction<string>('welcome')
+    const [postReceipt, getReceipt] = room.makeAction<{ jobId: string; message: string }>('receipt')
 
-  room.onPeerJoin((peerId) => {
-    if (input.receiving) {
-      sendBack({ type: 'PEER_JOINED', peerId })
-      receiveFiles(openFileChannel(room.getPeers()[peerId]), MAX_FILE, (data, metadata) => void acceptFile(data, peerId, metadata))
-      offerReceiver(peerId)
-    } else {
-      void askForReceiver('', peerId).catch(console.error)
-    }
-  })
-  room.onPeerLeave((peerId) => {
-    if (fastChannel?.peerId === peerId) fastChannel = undefined
-    sendBack({ type: 'PEER_LEFT', peerId })
-  })
-
-  if (input.receiving) {
-    getReceiverRequest((_, peerId) => offerReceiver(peerId))
-    getFile((data, peerId, metadata) => void acceptFile(data, peerId, metadata))
-  } else {
-    sendFile = postFile
-    getReceiver((version, peerId) => {
-      // Older laptops send an empty reply and get files the original way.
-      const connection = room.getPeers()[peerId]
-      if (version === FAST_FILES && connection && fastChannel?.peerId !== peerId) {
-        fastChannel = { peerId, channel: openFileChannel(connection), maxMessage: connection.sctp?.maxMessageSize ?? 0, connection }
-      }
-      sendBack({ type: 'PEER_JOINED', peerId })
+    room.onPeerLeave(peerId => {
+      if (fileChannel?.peerId === peerId) fileChannel = undefined
+      sendBack({ type: 'PEER_LEFT', peerId })
     })
-    getReceipt(({ jobId, message }, peerId) => onReceipt?.(peerId, jobId, message))
+
+    if (input.receiving) {
+      const customers = new Map<string, string>()
+
+      const acceptFile = async (data: ArrayBuffer, peerId: string, rawMetadata: unknown) => {
+        const metadata = rawMetadata as FileMetadata | undefined
+        const customer = customers.get(peerId)
+        if (!customer || !metadata || typeof metadata.jobId !== 'string' || typeof metadata.name !== 'string') return
+        const waiting = actor.getSnapshot().context.received
+        let message: string
+        if (data.byteLength > MAX_FILE || new TextDecoder().decode(data.slice(0, 5)) !== '%PDF-') {
+          message = 'The shop’s laptop rejected the file. Send a PDF up to 25 MB.'
+        } else if (waiting.length >= MAX_WAITING ||
+          waiting.reduce((total, item) => total + item.file.size, data.byteLength) > MAX_WAITING_BYTES) {
+          message = 'The shop’s list is full. Ask them to clear finished jobs, then send again.'
+        } else {
+          const item = receivedPdf(data, metadata, customer)
+          message = 'The shop has your file.'
+          if (await receiverConfig && autoPrint.get()) {
+            busy++
+            try {
+              item.note = await printThroughReceiver(item)
+              item.printed = item.note.includes('sent to the printer')
+              if (item.printed) message = 'The shop has your file and sent it to the printer.'
+            } catch (error) {
+              console.error('Automatic printing:', error)
+              item.note = 'Automatic printing failed.'
+            }
+            busy--
+          }
+          sendBack({ type: 'PDF_RECEIVED', item })
+        }
+        void postReceipt({ jobId: metadata.jobId, message }, peerId).catch(console.error)
+      }
+
+      const offerProof = async (peerId: string) => {
+        const connection = room.getPeers()[peerId]
+        if (connection) await sendProof(await proveShop(connection) as unknown as JsonValue, peerId)
+      }
+      room.onPeerJoin(peerId => {
+        receiveFiles(openFileChannel(room.getPeers()[peerId]), MAX_FILE, (data, metadata) => void acceptFile(data, peerId, metadata))
+        void offerProof(peerId).catch(console.error)
+      })
+      getProofRequest((_, peerId) => void offerProof(peerId).catch(console.error))
+      getCustomer((id, peerId) => {
+        if (typeof id !== 'string' || !/^[0-9a-f]{20}$/.test(id)) return
+        const code = customers.get(peerId) ?? codeForCustomer(id)
+        customers.set(peerId, code)
+        sendBack({ type: 'PEER_JOINED', peerId })
+        void sendWelcome(code, peerId).catch(console.error)
+      })
+    } else {
+      // Phones in a shop can see each other here, so talk only to the peer that proves it's the shop.
+      let shop: { peerId: string; id: string; name: string } | undefined
+      room.onPeerJoin(peerId => void askForProof('', peerId).catch(console.error))
+      getProof(async (proof, peerId) => {
+        const connection = room.getPeers()[peerId]
+        if (!connection || shop && room.getPeers()[shop.peerId]) return
+        const details = proof as unknown as ShopProof
+        if (!await checkShop(connection, input.address, details)) return
+        shop = { peerId, id: details.id, name: cleanName(details.name) }
+        fileChannel = { peerId, channel: openFileChannel(connection), maxMessage: connection.sctp?.maxMessageSize ?? 0, connection }
+        await sendCustomer(await customerIdFor(details.id), peerId)
+      })
+      getWelcome((customer, peerId) => {
+        if (peerId !== shop?.peerId || !isCustomerCode(customer)) return
+        sendBack({ type: 'WELCOMED', peerId, shop: { id: shop.id, name: shop.name }, customer })
+      })
+      getReceipt(({ jobId, message }, peerId) => {
+        if (peerId === shop?.peerId) onReceipt?.(peerId, jobId, message)
+      })
+    }
   }
+
+  // Trystero reopens relay sockets after a network drop but doesn't listen for the
+  // room again, so the code would look fine and never answer. Join again instead.
+  let sockets: Record<string, WebSocket> = {}
+  const live = () => Object.entries(getRelaySockets() as Record<string, WebSocket>)
+    .filter(([url, socket]) => (sockets[url] ??= socket) === socket && socket.readyState === WebSocket.OPEN).length
+
+  async function restart() {
+    restarting = true
+    const old = Object.values(getRelaySockets() as Record<string, WebSocket>)
+    await leave?.()
+    for (const socket of old) {
+      socket.onclose = null
+      socket.close()
+    }
+    closeAllConnections()
+    sockets = {}
+    if (!stopped.signal.aborted) join()
+    restarting = false
+  }
+
+  let deafSince = 0
+  function check() {
+    if (restarting || !leave) return
+    const listening = live() > 0
+    sendBack({ type: 'LINK', link: listening ? 'online' : navigator.onLine === false ? 'offline' : 'connecting' })
+    if (listening) deafSince = 0
+    else deafSince ||= Date.now()
+    const reopened = Object.entries(getRelaySockets() as Record<string, WebSocket>)
+      .some(([url, socket]) => sockets[url] !== socket && socket.readyState === WebSocket.OPEN)
+    // A phone that already has its shop doesn't need the relays.
+    if (!input.receiving && fileChannel?.channel.readyState === 'open') return
+    const transferring = busy > 0 || actor.getSnapshot().hasTag('sending')
+    if (!listening && !transferring && navigator.onLine !== false && (reopened || Date.now() - deafSince > 15_000)) {
+      deafSince = 0
+      void restart()
+    }
+  }
+
+  function begin() {
+    join()
+    const timer = setInterval(check, 1000)
+    const wake = () => setTimeout(check, 300)
+    window.addEventListener('online', wake)
+    window.addEventListener('offline', wake)
+    document.addEventListener('visibilitychange', wake)
+    stopped.signal.addEventListener('abort', () => {
+      clearInterval(timer)
+      window.removeEventListener('online', wake)
+      window.removeEventListener('offline', wake)
+      document.removeEventListener('visibilitychange', wake)
+      if (!restarting) void leave?.()
+    })
+  }
+
+  if (input.receiving) onlyTab(stopped.signal, () => sendBack({ type: 'LINK', link: 'other-tab' }), begin)
+  else begin()
 
   return () => {
-    room.leave()
-    if (!input.receiving) {
-      sendFile = undefined
-      fastChannel = undefined
-    }
+    stopped.abort()
+    if (!input.receiving) fileChannel = undefined
   }
 })
 
 const fileTransferActorImpl = fromCallback<AppEvent, FileTransferActorInput>(({ input, sendBack }) => {
-  const postFile = sendFile
+  const link = fileChannel?.peerId === input.peerId ? fileChannel : undefined
   const jobId = crypto.randomUUID()
   let active = true
   const started = Date.now()
@@ -160,8 +274,7 @@ const fileTransferActorImpl = fromCallback<AppEvent, FileTransferActorInput>(({ 
     if (peerId !== input.peerId || receivedJobId !== jobId) return
     const seconds = Math.max(1, Math.round((Date.now() - started) / 1000))
     const size = Math.max(0.1, input.file.size / 1e6).toFixed(1)
-    const route = fastChannel?.peerId === peerId ? describeRoute(fastChannel.connection) : Promise.resolve('')
-    void route.then(text => finish(`${message} Sent ${size} MB in ${seconds} s${text && ` ${text}`}.`))
+    void (link ? describeRoute(link.connection) : Promise.resolve('')).then(text => finish(`${message} Sent ${size} MB in ${seconds} s${text && ` ${text}`}.`))
   }
   const metadata: FileMetadata = {
     jobId,
@@ -170,23 +283,20 @@ const fileTransferActorImpl = fromCallback<AppEvent, FileTransferActorInput>(({ 
     size: input.file.size,
     paper: input.paper,
     copies: input.copies,
+    sheets: input.sheets,
   }
 
-  if (postFile) {
-    timeout = setTimeout(() => finish('No confirmation from the laptop. Check its save folder before retrying.'), 120_000)
+  if (link) {
+    timeout = setTimeout(() => finish('No confirmation from the shop. Ask the shop whether your file arrived before sending again.'), 120_000)
     void input.file.arrayBuffer().then(async buffer => {
       if (!active) return
       const onProgress = (percent: number) => {
         if (active) sendBack({ type: 'SEND_PROGRESS', percent })
       }
-      if (fastChannel?.peerId === input.peerId) {
-        await sendFileOver(fastChannel.channel, buffer, metadata, fastChannel.maxMessage, cancel.signal, onProgress)
-      } else {
-        await postFile(buffer, input.peerId, metadata as unknown as JsonValue, onProgress)
-      }
-    }).catch(() => finish('The transfer failed. Check the laptop before retrying.'))
+      await sendFileOver(link.channel, buffer, metadata, link.maxMessage, cancel.signal, onProgress)
+    }).catch(() => finish('The transfer failed. Try sending again.'))
   } else {
-    finish('The laptop disconnected. Reconnect before submitting.')
+    finish('The shop disconnected. Wait until it’s connected again, then send.')
   }
 
   return () => {
@@ -197,9 +307,8 @@ const fileTransferActorImpl = fromCallback<AppEvent, FileTransferActorInput>(({ 
   }
 })
 
-const hashRoomId = location.hash.slice(1).toLowerCase()
-const joinRoomId = isValidRoomId(hashRoomId) ? hashRoomId : ''
-if (joinRoomId) history.replaceState(null, '', location.pathname + location.search)
+const linked = readShopAddress(location.href)
+if (linked) history.replaceState(null, '', location.pathname + location.search)
 
 export const actor = createActor(
   printerPartyMachine.provide({
@@ -209,13 +318,22 @@ export const actor = createActor(
       fileTransferActor: fileTransferActorImpl,
     },
   }),
-  { input: { initialRoomId: generateRoomId() }, inspect: inspector.inspect },
+  { input: { address: linked ?? '' } },
 )
 
 actor.start()
-if (joinRoomId) actor.send({ type: 'JOIN_ROOM', roomId: joinRoomId })
-else if (!window.matchMedia('(max-width: 760px)').matches) actor.send({ type: 'SWITCH_TAB', tab: 'room' })
+if (!linked && !window.matchMedia('(max-width: 760px)').matches) actor.send({ type: 'SWITCH_TAB', tab: 'room' })
+void loadShop().then(shop => actor.send({ type: 'SHOP_READY', shop }))
 
-document.addEventListener('keydown', (event) => {
-  if (event.ctrlKey && event.shiftKey && event.key === 'X') inspector.start()
+// A second scan can reuse this tab, which changes only the part after #.
+window.addEventListener('hashchange', () => {
+  const address = readShopAddress(location.href)
+  if (!address) return
+  history.replaceState(null, '', location.pathname + location.search)
+  actor.send({ type: 'SWITCH_TAB', tab: 'print' })
+  actor.send({ type: 'JOIN_ROOM', address })
+})
+
+window.addEventListener('beforeunload', event => {
+  if (actor.getSnapshot().context.received.some(item => !item.printed)) event.preventDefault()
 })

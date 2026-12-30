@@ -7,11 +7,13 @@ import PdfPreview from './PdfPreview'
 interface Props {
   connect: ComponentChildren
   isConnected: boolean
+  /** "shop id/customer code", or empty before connecting. */
+  owner: string
   isSending: boolean
   sendProgress: number
   fileName: string
   sendStatus: string
-  onSendFile: (file: File, paper: PaperSize, copies: number) => void
+  onSendFile: (file: File, paper: PaperSize, copies: number, sheets: number) => void
   onCancelSend: () => void
 }
 
@@ -45,7 +47,7 @@ function saveSettings({ paper, margin, color }: PrintSettings) {
 
 const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`
 
-export default function SendSection({ connect, isConnected, isSending, sendProgress, fileName, sendStatus, onSendFile, onCancelSend }: Props) {
+export default function SendSection({ connect, isConnected, owner, isSending, sendProgress, fileName, sendStatus, onSendFile, onCancelSend }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [files, setFiles] = useState<File[]>([])
   const [settings, setSettings] = useState(loadSettings)
@@ -55,10 +57,11 @@ export default function SendSection({ connect, isConnected, isSending, sendProgr
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
 
+  useEffect(() => setSent(false), [files, settings])
+
   // The preview follows every change. A newer change cancels the older preview.
   useEffect(() => {
     setReady(false)
-    setSent(false)
     setError('')
     if (!files.length) {
       setPrepared(null)
@@ -71,11 +74,13 @@ export default function SendSection({ connect, isConnected, isSending, sendProgr
       setError('These files are over 100 MB together. Remove some and send them separately.')
       return
     }
+    const [shop, customer] = owner.split('/')
+    const label = customer ? { shop, customer } : null
     const controller = new AbortController()
     setProgress('Updating preview…')
     const timer = setTimeout(async () => {
       try {
-        const result = await preparePrint(files, settings, controller.signal, (done, total) => {
+        const result = await preparePrint(files, settings, label, controller.signal, (done, total) => {
           if (total > 3 && !controller.signal.aborted) setProgress(`Preparing page ${done} of ${total}…`)
         })
         if (controller.signal.aborted) return
@@ -96,7 +101,7 @@ export default function SendSection({ connect, isConnected, isSending, sendProgr
       clearTimeout(timer)
       controller.abort()
     }
-  }, [files, settings])
+  }, [files, settings, owner])
 
   function update(changes: Partial<PrintSettings>) {
     const next = { ...settings, ...changes }
@@ -259,9 +264,9 @@ export default function SendSection({ connect, isConnected, isSending, sendProgr
               onClick={() => {
                 if (!prepared) return
                 setSent(true)
-                onSendFile(prepared.file, settings.paper, settings.copies)
+                onSendFile(prepared.file, settings.paper, settings.copies, prepared.sheets)
               }}>
-              {isConnected ? sent ? 'Send again' : 'Send to laptop' : 'Connect to a laptop to send'}
+              {isConnected ? sent ? 'Send again' : 'Send to the shop' : 'Connect to a shop to send'}
             </button>
           )}
         </>
@@ -274,7 +279,7 @@ export default function SendSection({ connect, isConnected, isSending, sendProgr
             {sendProgress < 1 && <button type="button" class="secondary" onClick={onCancelSend}>Cancel</button>}
           </div>
           <span id="send-progress-text">
-            {sendProgress === 1 ? 'Waiting for the laptop…' : `Sending ${fileName}… ${Math.round(sendProgress * 100)}%`}
+            {sendProgress === 1 ? 'Waiting for the shop…' : `Sending ${fileName}… ${Math.round(sendProgress * 100)}%`}
           </span>
         </div>
       )}

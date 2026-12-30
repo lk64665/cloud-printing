@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { useSelector } from '@xstate/react'
-import { actor, receiverConfig } from '../scripts/actor'
+import { actor, autoPrint, receiverConfig } from '../scripts/actor'
+import { shopCode } from '../scripts/codes'
+import { exportShop, importShop, renameShop } from '../scripts/identity'
 import QRCode from 'react-qr-code'
 import ReceivedFile from './ReceivedFile'
 import './SharePrinterPanel.css'
@@ -8,19 +10,26 @@ import './SharePrinterPanel.css'
 interface Printer { name: string; available: boolean }
 
 export default function SharePrinterPanel() {
-  const roomId = useSelector(actor, (s) => s.context.printerRoomId)
+  const shop = useSelector(actor, (s) => s.context.shop)
+  const link = useSelector(actor, (s) => s.context.link)
   const isConnected = useSelector(actor, (s) => s.hasTag('printer-connected'))
   const peerCount = useSelector(actor, (s) => s.context.peers.size)
   const activeTab = useSelector(actor, (s) => s.context.activeTab)
 
   const isSending = useSelector(actor, (s) => s.matches('printing'))
   const received = useSelector(actor, (s) => s.context.received)
-  const [senderUrl, setSenderUrl] = useState(window.location.href)
+  const [senderUrl, setSenderUrl] = useState(window.location.origin + window.location.pathname)
   const [hasReceiver, setHasReceiver] = useState(false)
   const [printers, setPrinters] = useState<Printer[]>([])
   const [selectedPrinter, setSelectedPrinter] = useState('')
   const [loadingPrinters, setLoadingPrinters] = useState(false)
   const [printerError, setPrinterError] = useState('')
+  const [auto, setAuto] = useState(autoPrint.get)
+  const [name, setName] = useState('')
+  const backupInput = useRef<HTMLInputElement>(null)
+  const [backupError, setBackupError] = useState('')
+
+  useEffect(() => setName(shop?.name ?? ''), [shop])
 
   async function refreshPrinters() {
     setLoadingPrinters(true)
@@ -62,44 +71,81 @@ export default function SharePrinterPanel() {
     })
   }, [])
 
-  const roomUrl = new URL(senderUrl)
-  roomUrl.hash = roomId
+  function saveBackup() {
+    const url = URL.createObjectURL(new Blob([exportShop()], { type: 'application/json' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `cloud-printing-shop-${shop ? shopCode(shop.id) : 'backup'}.json`
+    anchor.click()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  }
 
-  const peerText = isConnected
-    ? peerCount === 1
-      ? '1 phone connected'
-      : `${peerCount} devices connected`
-    : 'Waiting for a phone'
+  async function restoreBackup(file: File | undefined) {
+    if (!file) return
+    setBackupError('')
+    try {
+      await importShop(await file.text())
+      location.reload()
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not restore this backup.')
+    }
+  }
+
+  const shopUrl = new URL(senderUrl)
+  shopUrl.hash = shop?.id ?? ''
+  const code = shop ? shopCode(shop.id).toUpperCase() : ''
+
+  const waiting = received.filter(item => !item.printed).length
+
+  const status = link === 'offline' ? 'No internet. Your code stays the same and reconnects by itself.'
+    : link === 'other-tab' ? 'This shop is open in another tab. Close that one to receive files here.'
+    : link === 'connecting' && !isConnected ? 'Connecting…'
+    : isConnected ? peerCount === 1 ? '1 customer connected' : `${peerCount} customers connected`
+    : 'Ready for customers'
 
   return (
     <div id="tab-room" class={`tab-panel${activeTab === 'room' ? ' active' : ''}`}>
       <div class="sheet-column">
         <div class="sheet pairing">
           {isSending ? (
-            <p>This device is sending. Disconnect under Send files to receive here.</p>
+            <p>This device is sending to a shop. Disconnect under Send files to receive here.</p>
+          ) : !shop ? (
+            <p>Getting your code…</p>
           ) : (
             <>
-              <QRCode id="room-qr" value={roomUrl.href} size={320} fgColor="#0a0a0a" bgColor="#ffffff" />
+              <p class="poster-name">{name || 'Scan to print'}</p>
+              <QRCode id="room-qr" value={shopUrl.href} size={320} fgColor="#0a0a0a" bgColor="#ffffff" />
               <div>
-                <p class="room-id-display">{roomId}</p>
-                <p>{roomUrl.host}</p>
+                <p class="room-id-display">{code}</p>
+                <p>{shopUrl.host}</p>
               </div>
+              <p class="poster-only">Scan with your phone’s camera, choose your files and send. No app and no login.</p>
             </>
           )}
         </div>
       </div>
       <div class="controls">
         <h2 class="visually-hidden">Receive files</h2>
-        <p>Point your phone’s camera at the page. Or open the address on your phone and type the four characters.</p>
-        <div class="connect-status">
-          <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
-          {!isSending && (
-            <button type="button" class="muted-btn" title="Disconnects any phone using the old code"
-              onClick={() => actor.send({ type: 'NEW_CODE' })}>
-              New code
-            </button>
-          )}
-        </div>
+        <p>This is your shop’s permanent code. Print it once and put it on the counter.</p>
+        <p class={`status${link === 'online' || isConnected ? ' connected' : ''}`} role="status">{isSending ? 'Not receiving while this device sends.' : status}</p>
+        {shop && !shop.saved && (
+          <p role="alert">This browser isn’t saving data, so your code will change when you close the page. Use a normal window, not a private one.</p>
+        )}
+        {received.length > 0 && (
+          <div class="received" aria-live="polite">
+            <div class="received-head">
+              <h3>{waiting ? `${waiting} to print` : 'All printed'}</h3>
+              {received.some(item => item.printed) && (
+                <button type="button" class="muted-btn"
+                  onClick={() => received.forEach(item => { if (item.printed) actor.send({ type: 'REMOVE_RECEIVED', id: item.id }) })}>
+                  Clear printed
+                </button>
+              )}
+            </div>
+            <ul>{received.map(item => <ReceivedFile key={item.id} item={item} toPrinter={hasReceiver && selectedPrinter !== ''} />)}</ul>
+            <p class="hint">{hasReceiver && selectedPrinter ? 'Printed files are also saved in the receiver’s folder.' : 'Files stay in this tab only, and are gone when you remove them or close it.'}</p>
+          </div>
+        )}
         {hasReceiver && !isSending && (
           <div class="printer-picker">
             <label for="output-printer">Printer</label>
@@ -109,7 +155,7 @@ export default function SharePrinterPanel() {
                 event.currentTarget.value = selectedPrinter
                 void changePrinter(name)
               }}>
-              <option value="">Save PDF only</option>
+              <option value="">Ask with the print dialog</option>
               {selectedPrinter && !printers.some(printer => printer.name === selectedPrinter) && (
                 <option value={selectedPrinter} disabled>{selectedPrinter} (unavailable)</option>
               )}
@@ -123,15 +169,32 @@ export default function SharePrinterPanel() {
               Refresh printers
             </button>
             {printerError && <p role="alert">{printerError}</p>}
+            {selectedPrinter && (
+              <label class="check">
+                <input type="checkbox" checked={auto}
+                  onChange={event => { autoPrint.set(event.currentTarget.checked); setAuto(event.currentTarget.checked) }} />
+                Print every file as it arrives, without asking me
+              </label>
+            )}
           </div>
         )}
-        {received.length > 0 && (
-          <div class="received" aria-live="polite">
-            <h3>Received files</h3>
-            <ul>{received.map(item => <ReceivedFile key={item.id} item={item} />)}</ul>
-            <p class="hint">This list clears when you close or reload the tab.</p>
-          </div>
-        )}
+        <div class="shop-settings">
+          <label for="shop-name">Shop name</label>
+          <input id="shop-name" type="text" maxLength={40} placeholder="Shown to customers and on the poster" value={name}
+            onInput={event => { setName(event.currentTarget.value); renameShop(event.currentTarget.value) }} />
+          <button type="button" disabled={!shop} onClick={() => window.print()}>Print poster</button>
+          <details>
+            <summary>Back up your code</summary>
+            <p>Your code lives in this browser. Clearing its data or changing laptops would give you a new one, and the poster would stop working. Keep a backup file somewhere safe and private: anyone who has it can receive your customers’ files.</p>
+            <div class="received-actions">
+              <button type="button" class="secondary" disabled={!shop} onClick={saveBackup}>Save backup</button>
+              <button type="button" class="secondary" onClick={() => backupInput.current?.click()}>Restore backup</button>
+            </div>
+            <input ref={backupInput} type="file" accept=".json,application/json" hidden
+              onChange={event => { void restoreBackup(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
+            {backupError && <p role="alert">{backupError}</p>}
+          </details>
+        </div>
       </div>
     </div>
   )

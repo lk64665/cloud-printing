@@ -1,6 +1,7 @@
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import type { PDFDocument as PdfLibDocument, PDFEmbeddedPage } from 'pdf-lib'
+import { sheetLabel } from './codes'
 import { selectedPages, sheetCells } from './pages'
 
 export const paperSizes = ['A4', 'Letter', 'A5', 'Legal'] as const
@@ -38,6 +39,10 @@ const PIXELS_PER_POINT = 200 / 72
 
 // Above this average, pages are mostly scans, which shrink when redrawn at 200 dpi.
 const LARGE_PAGE = 500 * 1024
+
+// Most printers can't reach the outer 4 to 5 mm of the paper.
+const LABEL_INSET = 15
+const LABEL_SIZE = 7
 
 export const isPdf = (file: File) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
 
@@ -159,9 +164,9 @@ function toJpeg(canvas: HTMLCanvasElement) {
 
 /** Combines PDFs and photos, in order, into the exact PDF that will be printed. */
 export async function preparePrint(
-  files: File[], settings: PrintSettings, signal: AbortSignal, onProgress: (done: number, total: number) => void,
+  files: File[], settings: PrintSettings, owner: { shop: string; customer: string } | null, signal: AbortSignal, onProgress: (done: number, total: number) => void,
 ): Promise<PreparedPrint> {
-  const { PDFDocument, Duplex, PageSizes, PrintScaling } = await import('pdf-lib')
+  const { PDFDocument, Duplex, PageSizes, PrintScaling, StandardFonts, rgb } = await import('pdf-lib')
   const loadings: PDFDocumentLoadingTask[] = []
 
   try {
@@ -217,6 +222,19 @@ export async function preparePrint(
         y: cell.y + (cell.height - drawn.height) / 2,
         ...drawn,
       })
+    }
+
+    // Small print in the top left corner, so mixed-up pages can be sorted by customer.
+    if (owner) {
+      const font = await output.embedFont(StandardFonts.Helvetica)
+      const pages = output.getPages()
+      for (const [index, page] of pages.entries()) {
+        const text = sheetLabel(owner.shop, owner.customer, index + 1, pages.length)
+        const x = LABEL_INSET
+        const y = page.getHeight() - LABEL_INSET - LABEL_SIZE
+        page.drawRectangle({ x: x - 2, y: y - 2, width: font.widthOfTextAtSize(text, LABEL_SIZE) + 4, height: LABEL_SIZE + 3, color: rgb(1, 1, 1) })
+        page.drawText(text, { x, y, size: LABEL_SIZE, font, color: rgb(0, 0, 0) })
+      }
     }
 
     const preferences = output.catalog.getOrCreateViewerPreferences()
