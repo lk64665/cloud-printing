@@ -19,31 +19,30 @@ export default function PrintFilePanel() {
 
   return (
     <div id="tab-print" class={`tab-panel${activeTab === 'print' ? ' active' : ''}`}>
-      <div class="pane">
-        <h2 class="panel-title">Send from this device</h2>
-        <h3 class="step-label">1. Connect to the laptop</h3>
+      <SendSection
+        connect={<>
+          <h3 class="step-label">1. Connect to the laptop</h3>
 
-        {isConnecting && (
-          <div class="connecting">
-            <div class="connect-status">
-              <span class="status" role="status">Looking for laptop {roomId}…</span>
-              <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>Stop</button>
+          {isConnecting && (
+            <div class="connecting">
+              <div class="connect-status">
+                <span class="status" role="status">Looking for laptop {roomId}…</span>
+                <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>Stop</button>
+              </div>
+              <p class="hint">Keep the site open on the laptop. If this takes more than 30 seconds, check the code or try another network.</p>
             </div>
-            <p class="hint">Keep the site open on the laptop. If this takes more than 30 seconds, check the code or try another network.</p>
-          </div>
-        )}
-        {!isConnected && <JoinMethods />}
+          )}
+          {!isConnected && <JoinMethods />}
 
-        {isConnected && (
-          <div class="connect-status">
-            <span class="status connected" role="status">{peerText}</span>
-            <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>
-              Disconnect
-            </button>
-          </div>
-        )}
-
-        <SendSection
+          {isConnected && (
+            <div class="connect-status">
+              <span class="status connected" role="status">{peerText}</span>
+              <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>
+                Disconnect
+              </button>
+            </div>
+          )}
+        </>}
           isConnected={isConnected}
           isSending={isSending}
           sendProgress={sendProgress}
@@ -52,7 +51,6 @@ export default function PrintFilePanel() {
           onSendFile={(file, paper, copies) => actor.send({ type: 'SEND_FILE', file, paper, copies })}
           onCancelSend={() => actor.send({ type: 'SEND_CANCEL' })}
         />
-      </div>
     </div>
   )
 }

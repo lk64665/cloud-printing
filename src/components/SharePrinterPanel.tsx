@@ -73,24 +73,33 @@ export default function SharePrinterPanel() {
 
   return (
     <div id="tab-room" class={`tab-panel${activeTab === 'room' ? ' active' : ''}`}>
-      <div class="pane">
-        <h2 class="panel-title">Receive on this laptop</h2>
-        {isSending ? (
-          <p class="hint">Disconnect from the other laptop to share this device.</p>
-        ) : (
-          <div class="pairing">
-            <QRCode id="room-qr" value={roomUrl.href} size={220} fgColor="#0d2d2a" bgColor="#ffffff" />
-            <div>
-              <p>Scan this with your phone, or open this site there and type:</p>
-              <p class="room-id-display">{roomId}</p>
-              <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
-              <button type="button" class="muted-btn" title="Disconnects any phone using the old code"
-                onClick={() => actor.send({ type: 'NEW_CODE' })}>
-                New code
-              </button>
-            </div>
-          </div>
-        )}
+      <div class="sheet-column">
+        <div class="sheet pairing">
+          {isSending ? (
+            <p>This device is sending. Disconnect under Send files to receive here.</p>
+          ) : (
+            <>
+              <QRCode id="room-qr" value={roomUrl.href} size={320} fgColor="#0a0a0a" bgColor="#ffffff" />
+              <div>
+                <p class="room-id-display">{roomId}</p>
+                <p>{roomUrl.host}</p>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      <div class="controls">
+        <h2 class="visually-hidden">Receive files</h2>
+        <p>Point your phone’s camera at the page. Or open the address on your phone and type the four characters.</p>
+        <div class="connect-status">
+          <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
+          {!isSending && (
+            <button type="button" class="muted-btn" title="Disconnects any phone using the old code"
+              onClick={() => actor.send({ type: 'NEW_CODE' })}>
+              New code
+            </button>
+          )}
+        </div>
         {hasReceiver && !isSending && (
           <div class="printer-picker">
             <label for="output-printer">Printer</label>

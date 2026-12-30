@@ -1,34 +1,28 @@
+/* The printed page: code, then where to type it */
 .pairing {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: var(--s4);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s3);
 }
 
-/* Stays white in dark mode so cameras can read it. */
 #room-qr {
   display: block;
   width: 100%;
   height: auto;
-  background: #fff;
-}
-
-@media (prefers-color-scheme: dark) {
-  #room-qr {
-    padding: 14px;
-  }
 }
 
 .room-id-display {
-  margin: var(--s1) 0 var(--s2);
-  font-size: 68px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
+  font-size: 84px;
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 
-.pairing .muted-btn {
-  display: block;
+.pairing div p:last-child {
+  margin-top: var(--s1);
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .printer-picker {
@@ -87,12 +81,11 @@
 }
 
 @media (max-width: 760px) {
-  .pairing {
-    grid-template-columns: 1fr;
-    gap: var(--s3);
+  #room-qr {
+    max-width: 260px;
   }
 
-  #room-qr {
-    width: 220px;
+  .room-id-display {
+    font-size: 68px;
   }
 }

@@ -214,12 +214,8 @@ export const actor = createActor(
 
 actor.start()
 if (joinRoomId) actor.send({ type: 'JOIN_ROOM', roomId: joinRoomId })
+else if (!window.matchMedia('(max-width: 760px)').matches) actor.send({ type: 'SWITCH_TAB', tab: 'room' })
 
 document.addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.shiftKey && event.key === 'X') inspector.start()
-})
-
-const mq = window.matchMedia('(max-width: 640px)')
-mq.addEventListener('change', (event) => {
-  if (event.matches) actor.send({ type: 'SWITCH_TAB', tab: 'print' })
 })

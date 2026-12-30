@@ -91,6 +91,9 @@ export default function PdfPreview({ file }: { file: File }) {
 
   return (
     <div class="pdf-preview" aria-label="PDF preview">
+      <div class="pdf-page" ref={pageContainer} />
+      {status && <p role="status">{status}</p>}
+      {error && <p role="alert">{error}</p>}
       {pdf && pdf.numPages > 1 && (
         <div class="pdf-page-navigation">
           <button type="button" class="secondary" disabled={page === 1} onClick={() => setPage(value => Math.max(1, value - 1))}>
@@ -102,9 +105,6 @@ export default function PdfPreview({ file }: { file: File }) {
           </button>
         </div>
       )}
-      {status && <p role="status">{status}</p>}
-      {error && <p role="alert">{error}</p>}
-      <div class="pdf-page" ref={pageContainer} />
       {fallbackUrl && <a href={fallbackUrl} target="_blank" rel="noopener">Open full size</a>}
     </div>
   )

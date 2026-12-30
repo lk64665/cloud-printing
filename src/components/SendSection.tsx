@@ -1,9 +1,11 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { defaultPrintSettings, isPdf, paperSizes, preparePrint } from '../scripts/printLayout'
 import type { PaperSize, PreparedPrint, PrintSettings } from '../scripts/printLayout'
 import PdfPreview from './PdfPreview'
 
 interface Props {
+  connect: ComponentChildren
   isConnected: boolean
   isSending: boolean
   sendProgress: number
@@ -43,7 +45,7 @@ function saveSettings({ paper, margin, color }: PrintSettings) {
 
 const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`
 
-export default function SendSection({ isConnected, isSending, sendProgress, fileName, sendStatus, onSendFile, onCancelSend }: Props) {
+export default function SendSection({ connect, isConnected, isSending, sendProgress, fileName, sendStatus, onSendFile, onCancelSend }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [files, setFiles] = useState<File[]>([])
   const [settings, setSettings] = useState(loadSettings)
@@ -122,7 +124,10 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
   const hasPhoto = files.some(file => !isPdf(file))
 
   return (
-    <div class="send-section">
+    <>
+    <div class="controls send-section">
+      <h2 class="visually-hidden">Send files</h2>
+      {connect}
       <h3 class="step-label">2. Add files</h3>
       {files.length > 0 && (
         <ul class="file-list">
@@ -228,17 +233,27 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
             </fieldset>
           </details>
 
-          {error && <p role="alert">{error}</p>}
-          {!prepared && progress && <p class="hint" role="status">{progress}</p>}
-          {prepared && (
-            <div class={`preview-tray${ready ? '' : ' stale'}`}>
-              <p class="preview-summary" role="status">
-                {progress || `${count(prepared.pages, 'page')} on ${count(prepared.sheets, 'sheet')}${settings.copies > 1 ? `, ${settings.copies} copies` : ''} (${Math.max(0.1, prepared.file.size / 1e6).toFixed(1)} MB)`}
-              </p>
-              <PdfPreview file={prepared.file} />
-            </div>
-          )}
+        </>
+      )}
+    </div>
 
+    <div class="sheet-column">
+      {prepared ? (
+        <div class={`preview-tray${ready ? '' : ' stale'}`}>
+          <PdfPreview file={prepared.file} />
+          <p class="preview-summary" role="status">
+            {progress || `${count(prepared.pages, 'page')} on ${count(prepared.sheets, 'sheet')}${settings.copies > 1 ? `, ${settings.copies} copies` : ''} (${Math.max(0.1, prepared.file.size / 1e6).toFixed(1)} MB)`}
+          </p>
+        </div>
+      ) : (
+        <div class="sheet empty"><p>{progress || 'The page you’ll print appears here.'}</p></div>
+      )}
+    </div>
+
+    <div class="actions">
+      {error && <p role="alert">{error}</p>}
+      {files.length > 0 && (
+        <>
           {!isSending && (
             <button type="button" class="send-button" disabled={!isConnected || !ready || !prepared}
               onClick={() => {
@@ -270,5 +285,6 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
         </div>
       )}
     </div>
+    </>
   )
 }

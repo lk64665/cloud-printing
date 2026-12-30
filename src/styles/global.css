@@ -4,7 +4,7 @@
     accent  hue - 137.5, brightness 95. Only on things you can click.
     light   saturation cut by 61.8%, brightness 81
     dark    brightness x 0.382
-  Everything else is white or a mix of these. Type and spacing step by the golden ratio.
+  The rest is white, neutral greys, or a mix of these. Type and spacing step by the golden ratio.
 */
 :root {
   --main: #21756d;
@@ -13,15 +13,17 @@
   --dark: #0d2d2a;
 
   --page: #ffffff;
-  --surface: #ffffff;
-  --band: var(--light);
+  --desk: var(--light);
+  --field-bg: #ffffff;
   --text: var(--dark);
-  --text-soft: color-mix(in srgb, var(--dark) 74%, white);
-  --rule: color-mix(in srgb, var(--dark) 18%, white);
-  --field: color-mix(in srgb, var(--dark) 52%, white);
-  --tint: color-mix(in srgb, var(--light) 24%, white);
+  --text-soft: color-mix(in srgb, var(--dark) 78%, white);
+  --rule: color-mix(in srgb, var(--dark) 22%, transparent);
+  --field: color-mix(in srgb, var(--dark) 60%, white);
+  --tint: color-mix(in srgb, var(--dark) 10%, transparent);
+  --edge: var(--dark);
   --state: var(--main);
   --accent-hover: color-mix(in srgb, var(--accent) 85%, var(--dark));
+  --paper-shadow: 0 1px 2px rgb(13 45 42 / 0.25), 0 18px 40px rgb(13 45 42 / 0.2);
 
   --s1: 10px;
   --s2: 16px;
@@ -31,18 +33,21 @@
   color-scheme: light;
 }
 
+/* Dark is a near-black desk. Greys carry almost no colour, so the white page and the accent stand out. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: var(--dark);
-    --surface: color-mix(in srgb, var(--main) 16%, var(--dark));
-    --band: color-mix(in srgb, var(--main) 45%, var(--dark));
-    --text: #ffffff;
-    --text-soft: color-mix(in srgb, var(--light) 60%, white);
-    --rule: color-mix(in srgb, var(--light) 28%, var(--dark));
-    --field: color-mix(in srgb, var(--light) 65%, var(--dark));
-    --tint: color-mix(in srgb, var(--main) 38%, var(--dark));
-    --state: var(--light);
+    --page: #0b0d0d;
+    --desk: #0b0d0d;
+    --field-bg: #161919;
+    --text: #f4f5f4;
+    --text-soft: #a9afad;
+    --rule: #2a2f2e;
+    --field: #59605e;
+    --tint: #1d2120;
+    --edge: var(--accent);
+  --state: var(--light);
     --accent-hover: color-mix(in srgb, var(--accent) 80%, white);
+    --paper-shadow: none;
     color-scheme: dark;
   }
 }
@@ -73,10 +78,11 @@ body {
 }
 
 h1 {
-  font-size: 42px;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-size: 68px;
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 h2 {
@@ -91,10 +97,10 @@ h3 {
   font-weight: 680;
 }
 
-/* Links keep readable text; the accent underline marks them as clickable. */
+/* Underlines mark links. They use the accent where it shows up well, on dark. */
 a {
   color: inherit;
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--edge);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
@@ -116,10 +122,10 @@ a:hover {
   clip-path: inset(50%);
 }
 
-/* Header, headline and the tool */
-.top {
+/* The desk: headline and controls on the left, one sheet of paper on the right */
+.desk {
   padding-bottom: var(--s5);
-  background: linear-gradient(var(--band) calc(100% - 200px), var(--page) 0);
+  background: var(--desk);
 }
 
 .site-header {
@@ -135,7 +141,7 @@ a:hover {
   align-items: center;
   gap: var(--s1);
   font-size: 18px;
-  font-weight: 680;
+  font-weight: 640;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -151,53 +157,109 @@ a:hover {
 }
 
 .site-header nav a:hover {
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--edge);
+}
+
+/* The islands and panels don't make boxes, so their parts sit directly on this grid. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr);
+  grid-template-rows: repeat(4, auto) 1fr;
+  column-gap: var(--s5);
+  min-height: 640px;
+  padding-top: var(--s4);
+}
+
+.stage > * {
+  min-width: 0;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: contents;
 }
 
 .intro {
-  max-width: 620px;
-  padding: var(--s4) 0;
+  grid-area: 1 / 1;
+  padding-bottom: var(--s4);
 }
 
 .intro p {
   margin-top: var(--s2);
-  font-size: 18px;
-}
-
-.tool {
-  display: grid;
-  grid-template-columns: 61.8fr 38.2fr;
-  min-height: 380px;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.pane {
-  padding: var(--s4);
-}
-
-.tool > :last-child .pane {
-  height: 100%;
-  padding-inline: var(--s3);
-  border-left: 1px solid var(--rule);
-}
-
-.loading {
-  padding: var(--s4);
-}
-
-.panel-title {
-  margin-bottom: var(--s3);
   font-size: 20px;
+  color: var(--text-soft);
+}
+
+#tabs {
+  grid-area: 2 / 1;
+  display: flex;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.tab,
+.tab:hover {
+  margin-bottom: -1px;
+  padding: var(--s1) 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text-soft);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  border-bottom-color: var(--edge);
+  color: var(--text);
+}
+
+.controls {
+  grid-area: 3 / 1;
+  max-width: 520px;
+}
+
+.actions {
+  grid-area: 4 / 1;
+  max-width: 520px;
+}
+
+.sheet-column {
+  grid-area: 1 / 2 / -1 / 2;
+  position: sticky;
+  top: var(--s3);
+  align-self: start;
+}
+
+/* Paper is white in both themes, and A4 shaped. */
+.sheet {
+  aspect-ratio: 1 / 1.414;
+  padding: 11%;
+  background: #fff;
+  box-shadow: var(--paper-shadow);
+  color: #0a0a0a;
+}
+
+.sheet.empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #5c6160;
 }
 
 .hint {
   color: var(--text-soft);
 }
 
-#tabs {
-  display: none;
+.controls > p + .connect-status {
+  margin-top: var(--s2);
 }
 
 /* Controls */
@@ -219,12 +281,13 @@ button:hover {
 }
 
 button.secondary {
+  border-color: var(--edge);
   background: transparent;
   color: var(--text);
 }
 
 button.secondary:hover {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  background: var(--tint);
 }
 
 button:disabled,
@@ -242,7 +305,7 @@ button.secondary:disabled {
   background: none;
   color: var(--text);
   font-weight: 500;
-  text-decoration: underline 2px var(--accent);
+  text-decoration: underline 2px var(--edge);
   text-underline-offset: 4px;
 }
 
@@ -264,7 +327,7 @@ select {
   padding: 8px 10px;
   border: 1px solid var(--field);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
 }
@@ -297,13 +360,18 @@ progress {
   background: var(--state);
 }
 
-/* Below the tool */
+/* Below the desk */
 .split {
   display: grid;
   grid-template-columns: 38.2fr 61.8fr;
   gap: var(--s3);
-  padding-bottom: var(--s5);
-  scroll-margin-top: var(--s3);
+  padding-block: var(--s5) 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .desk {
+    border-bottom: 1px solid var(--rule);
+  }
 }
 
 .split ol {
@@ -312,9 +380,9 @@ progress {
   padding-left: 22px;
 }
 
-.split li::marker {
-  color: var(--state);
-  font-weight: 680;
+.split li p,
+.answers details p {
+  color: var(--text-soft);
 }
 
 .answers {
@@ -329,13 +397,13 @@ summary {
   cursor: pointer;
 }
 
+summary::marker {
+  color: var(--edge);
+}
+
 .answers summary {
   padding: var(--s2) 0;
   font-weight: 600;
-}
-
-summary::marker {
-  color: var(--accent);
 }
 
 .answers details p {
@@ -344,6 +412,8 @@ summary::marker {
 }
 
 .site-footer {
+  --edge: var(--accent);
+  margin-top: var(--s5);
   padding: var(--s4) 0;
   background: var(--dark);
   color: #fff;
@@ -352,6 +422,8 @@ summary::marker {
 @media (prefers-color-scheme: dark) {
   .site-footer {
     border-top: 1px solid var(--rule);
+    background: none;
+    color: var(--text-soft);
   }
 }
 
@@ -376,20 +448,27 @@ summary::marker {
     padding-inline: var(--s2);
   }
 
-  .site-header nav {
-    gap: var(--s2);
-  }
-
   .site-header nav a:not(:first-child) {
     display: none;
   }
 
   h1 {
-    font-size: 30px;
+    font-size: 42px;
+  }
+
+  .desk {
+    padding-bottom: var(--s4);
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    min-height: 560px;
+    padding-top: var(--s2);
   }
 
   .intro {
-    padding: var(--s2) 0 var(--s3);
+    padding-bottom: var(--s3);
   }
 
   .intro p {
@@ -397,66 +476,35 @@ summary::marker {
     font-size: 16px;
   }
 
-  .top {
-    padding-bottom: var(--s4);
-  }
-
-  .tool {
-    grid-template-columns: 1fr;
-    min-height: 300px;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-
-  .tool > .loading {
-    display: none;
-  }
-
-  .pane,
-  .tool > :last-child .pane {
-    padding: var(--s3) var(--s2);
-    border-left: 0;
-  }
-
-  .pane > .panel-title {
-    margin-bottom: var(--s2);
-  }
-
-  /* Folder tabs joined to the panel below */
-  #tabs {
-    display: flex;
-    margin-bottom: -1px;
-  }
-
   .tab,
   .tab:hover {
     flex: 1;
-    border: 1px solid transparent;
-    border-radius: 6px 6px 0 0;
-    background: none;
-    color: var(--text);
   }
 
-  .tab.active {
-    position: relative;
-    border-color: var(--rule);
-    border-bottom-color: var(--surface);
-    background: var(--surface);
-    box-shadow: inset 0 4px 0 var(--accent);
+  .controls,
+  .actions {
+    max-width: none;
   }
 
-  .tab-panel {
+  .sheet-column {
+    position: static;
+    align-self: stretch;
+    margin-bottom: var(--s3);
+  }
+
+  .sheet {
+    aspect-ratio: auto;
+    padding: var(--s3);
+  }
+
+  .sheet.empty {
     display: none;
-  }
-
-  .tab-panel.active {
-    display: block;
   }
 
   .split {
     grid-template-columns: 1fr;
     gap: var(--s2);
-    padding-bottom: var(--s4);
+    padding-top: var(--s4);
   }
 }
 
