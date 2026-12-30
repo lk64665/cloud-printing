@@ -53,7 +53,7 @@ The relays only help the two devices find each other. The file goes over an encr
 ## Limits to know about
 
 - **The four-character code is the only lock.** Anyone who has it can connect while the laptop tab is open, and there is no approve button. Press **New code** to disconnect everyone, and close the tab when you're done.
-- **PDF pages become images.** Text in the PDF that arrives can't be selected or searched, and very fine print can look softer than the original.
+- **Some PDF pages become images:** greyscale, scanned and rotated pages, and pages with comments or form fields. Other pages keep their original sharp, selectable text.
 - **25 MB maximum for the finished PDF**, and 100 MB for the files you pick. Password-protected PDFs don't work.
 - **Strict networks can block pairing.** Some campus or guest Wi-Fi stops direct connections, and there is no fallback server for the file.
 - **Automatic printing is Windows only.** Without the receiver, you press **Print** on the laptop and set the copies in the print dialog.

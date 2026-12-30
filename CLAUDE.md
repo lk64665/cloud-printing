@@ -26,6 +26,7 @@ Key files:
 - `src/scripts/printLayout.ts`: combine PDFs and photos into the final PDF, with greyscale and PDF print preferences.
 - `src/scripts/machine.ts`: application state machine and event types.
 - `src/scripts/actor.ts`: room actors, transfers, receipts, and receiver integration.
+- `src/scripts/network.ts`: faster connection setup and the file data channel. Falls back to Trystero's own transfer with older versions.
 - `src/scripts/utils.ts`: four-character room-code generation and validation.
 - `server/print-receiver.mjs`: local PDF saving, Windows printer discovery, and optional unattended printing.
 - `public/sw.js`: service worker caching.

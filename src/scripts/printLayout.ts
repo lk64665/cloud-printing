@@ -1,5 +1,6 @@
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
+import type { PDFDocument as PdfLibDocument, PDFEmbeddedPage } from 'pdf-lib'
 import { selectedPages, sheetCells } from './pages'
 
 export const paperSizes = ['A4', 'Letter', 'A5', 'Legal'] as const
@@ -31,9 +32,12 @@ export const defaultPrintSettings: PrintSettings = {
 
 export interface PreparedPrint { file: File; pages: number; sheets: number }
 
-type Source = { pdf: PDFDocumentProxy; page: number } | { photo: File }
+type Source = { pdf: PDFDocumentProxy; page: number; original?: PdfLibDocument } | { photo: File }
 
 const PIXELS_PER_POINT = 200 / 72
+
+// Above this average, pages are mostly scans, which shrink when redrawn at 200 dpi.
+const LARGE_PAGE = 500 * 1024
 
 export const isPdf = (file: File) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
 
@@ -66,6 +70,37 @@ function toGray(context: CanvasRenderingContext2D, width: number, height: number
     data[i] = data[i + 1] = data[i + 2] = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114
   }
   context.putImageData(image, 0, 0)
+}
+
+/**
+ * Reuses the original page, which keeps text sharp and the file small.
+ * Returns undefined for pages this can't reproduce, which are redrawn as images.
+ */
+async function reusePage(output: PdfLibDocument, original: PdfLibDocument, index: number): Promise<PDFEmbeddedPage | undefined> {
+  const { PDFDict, PDFName } = await import('pdf-lib')
+  try {
+    const page = original.getPage(index)
+    if (page.getRotation().angle % 360 !== 0) return
+    // Form fields, stamps and comments aren't part of the page content. Links are safe to drop.
+    const notes = page.node.Annots()
+    for (let i = 0; i < (notes?.size() ?? 0); i++) {
+      if (notes?.lookup(i, PDFDict).lookup(PDFName.of('Subtype')) !== PDFName.of('Link')) return
+    }
+    const media = page.getMediaBox()
+    const crop = page.getCropBox()
+    const left = Math.max(media.x, crop.x)
+    const bottom = Math.max(media.y, crop.y)
+    const embedded = await output.embedPage(page, {
+      left,
+      bottom,
+      right: Math.min(media.x + media.width, crop.x + crop.width),
+      top: Math.min(media.y + media.height, crop.y + crop.height),
+    })
+    await embedded.embed()
+    return embedded
+  } catch {
+    return
+  }
 }
 
 /** Draws one page or photo on the canvas and returns its size in points. */
@@ -118,7 +153,7 @@ function toJpeg(canvas: HTMLCanvasElement) {
     canvas.toBlob(blob => {
       if (blob) resolve(blob.arrayBuffer())
       else reject(new Error('Could not prepare a page on this device.'))
-    }, 'image/jpeg', 0.93)
+    }, 'image/jpeg', 0.87)
   })
 }
 
@@ -142,7 +177,11 @@ export async function preparePrint(
       const pdf = await loading.promise.catch(() => {
         throw new Error(`Could not read ${file.name}. Choose a valid PDF without a password.`)
       })
-      for (let page = 1; page <= pdf.numPages; page++) sources.push({ pdf, page })
+      const reusable = settings.color === 'color' && file.size / pdf.numPages <= LARGE_PAGE
+      const original = reusable
+        ? await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false }).catch(() => undefined)
+        : undefined
+      for (let page = 1; page <= pdf.numPages; page++) sources.push({ pdf, page, original })
     }
 
     const chosen = selectedPages(settings.pages, sources.length).map(page => sources[page - 1])
@@ -158,6 +197,19 @@ export async function preparePrint(
       onProgress(index + 1, chosen.length)
       if (index && index % cells.length === 0) sheet = output.addPage(size)
       const cell = cells[index % cells.length]
+      const reused = 'pdf' in source && source.original && await reusePage(output, source.original, source.page - 1)
+      if (reused) {
+        const scale = Math.min(cell.width / reused.width, cell.height / reused.height)
+        const width = reused.width * scale
+        const height = reused.height * scale
+        sheet.drawPage(reused, {
+          x: cell.x + (cell.width - width) / 2,
+          y: cell.y + (cell.height - height) / 2,
+          width,
+          height,
+        })
+        continue
+      }
       const drawn = await drawSource(source, canvas, cell.width, cell.height, settings)
       const image = await output.embedJpg(await toJpeg(canvas))
       sheet.drawImage(image, {
