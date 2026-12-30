@@ -1,8 +1,17 @@
 #room-qr {
   display: block;
-  width: min(232px, 100%);
+  width: min(264px, 100%);
   height: auto;
   margin: 24px 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+@media (prefers-color-scheme: light) {
+  #room-qr {
+    margin-inline: -16px;
+  }
 }
 
 .room-id-display {
@@ -28,38 +37,49 @@
   justify-self: start;
 }
 
-/* A received file feeds out like a page. */
-.received-document {
+.received {
+  margin: 28px calc(var(--sheet-pad) * -1) calc(var(--sheet-pad) * -1);
+  padding: 20px var(--sheet-pad);
+  background: var(--tray);
+}
+
+.received h3 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.received ul {
+  list-style: none;
+}
+
+.received li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.received > .hint {
+  margin-top: 12px;
+}
+
+.received-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.received-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-top: 24px;
-  padding: 16px;
-  background: var(--yellow);
-  overflow-wrap: anywhere;
-  animation: feed 0.7s cubic-bezier(0.3, 0, 0.3, 1);
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 10px;
 }
 
-.received-document p {
-  flex-basis: 100%;
+.received-actions button {
+  min-height: 44px;
 }
 
-.received-document p,
-.received-document a {
-  font-weight: 600;
-}
-
-@keyframes feed {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .received-document {
-    animation: none;
-  }
+.received-actions a {
+  padding: 10px 0;
+  color: var(--accent);
+  font-weight: 550;
 }

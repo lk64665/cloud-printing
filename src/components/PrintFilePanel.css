@@ -41,14 +41,14 @@
 }
 
 #room-id-input::placeholder {
-  color: #767c81;
+  color: var(--grey);
   font-weight: 400;
 }
 
 .send-section {
   margin-top: 24px;
   padding-top: 4px;
-  border-top: 1.5px solid var(--key);
+  border-top: 1px solid var(--rule);
 }
 
 .send-section > button {
@@ -56,8 +56,7 @@
   width: 100%;
 }
 
-.send-section > button + button,
-.pdf-preview + button {
+.send-section > button + button {
   margin-top: 12px;
 }
 
@@ -65,52 +64,96 @@
   margin-top: 12px;
 }
 
-.selected-file {
-  margin: 12px 0;
-  font-weight: 600;
+.file-list {
+  margin-bottom: 12px;
+  list-style: none;
+}
+
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.file-list span {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  font-weight: 550;
   overflow-wrap: anywhere;
 }
 
 .send-section [role='alert'] {
   margin: 14px 0;
-  padding-left: 12px;
-  border-left: 4px solid var(--magenta);
+  color: var(--alert);
   font-weight: 550;
 }
 
 .send-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
   margin-top: 16px;
-  padding: 14px 16px;
-  background: var(--yellow);
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--mark);
+  color: var(--on-mark);
   font-weight: 600;
 }
 
-.photo-settings {
+.send-status .muted-btn {
+  color: inherit;
+}
+
+.print-settings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 12px;
   min-width: 0;
-  margin: 16px 0 20px;
   border: 0;
 }
 
-.photo-settings label {
+.print-settings label {
   font-size: 0.95rem;
   font-weight: 550;
 }
 
-.photo-settings select,
-.photo-settings input {
+.print-settings select,
+.print-settings input {
   display: block;
   margin-top: 4px;
   font-weight: 400;
 }
 
+.more-settings {
+  margin: 8px 0 12px;
+}
+
+.more-settings summary {
+  width: fit-content;
+  padding: 11px 0;
+  color: var(--accent);
+  font-weight: 550;
+  cursor: pointer;
+}
+
 /* The preview is a page lying in the paper tray. */
-.pdf-preview {
-  margin: 16px calc(var(--sheet-pad) * -1);
+.preview-tray {
+  margin: 8px calc(var(--sheet-pad) * -1) 16px;
   padding: 16px var(--sheet-pad);
   background: var(--tray);
+}
+
+.preview-tray.stale .pdf-page {
+  opacity: 0.45;
+}
+
+.preview-summary {
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
 .pdf-page canvas {
@@ -118,7 +161,7 @@
   max-width: 100%;
   max-height: 60vh;
   margin: 14px auto;
-  background: var(--paper);
+  background: #fff;
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.3);
 }
 
@@ -144,32 +187,6 @@
   gap: 12px;
 }
 
-/* Sending lays down cyan, magenta, yellow, then black. */
-.ink-bar {
-  flex: 1;
-  height: 18px;
-  background: var(--tray);
-}
-
-.ink-bar span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--cyan) 25%,
-    var(--magenta) 25% 50%,
-    var(--yellow) 50% 75%,
-    var(--key) 75%
-  );
-}
-
-.cancel-btn {
-  min-height: 44px;
-  padding: 6px 16px;
-  background: var(--paper);
-  color: var(--key);
-}
-
 #send-progress-text {
   display: block;
   margin-top: 8px;
@@ -177,7 +194,7 @@
 }
 
 @media (max-width: 340px) {
-  .photo-settings {
+  .print-settings {
     grid-template-columns: 1fr;
   }
 }
@@ -192,8 +209,8 @@
 
 @keyframes searching {
   to {
-    border-color: var(--magenta);
-    background: var(--magenta);
+    border-color: var(--accent);
+    background: var(--accent);
   }
 }
 

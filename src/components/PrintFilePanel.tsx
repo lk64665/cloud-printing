@@ -49,7 +49,7 @@ export default function PrintFilePanel() {
           sendProgress={sendProgress}
           fileName={fileName}
           sendStatus={sendStatus}
-          onSendFile={(file, paper) => actor.send({ type: 'SEND_FILE', file, paper })}
+          onSendFile={(file, paper, copies) => actor.send({ type: 'SEND_FILE', file, paper, copies })}
           onCancelSend={() => actor.send({ type: 'SEND_CANCEL' })}
         />
       </section>

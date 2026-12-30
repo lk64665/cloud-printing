@@ -1,6 +1,15 @@
 import { setup, assign, fromCallback, enqueueActions } from 'xstate'
 
-import type { PaperSize } from './formatPhoto'
+import type { PaperSize } from './printLayout'
+import { generateRoomId } from './utils'
+
+export interface ReceivedPdf {
+  id: string
+  file: File
+  copies: number
+  time: string
+  note: string
+}
 
 export interface FileMetadata {
   name: string
@@ -8,6 +17,7 @@ export interface FileMetadata {
   size: number
   jobId: string
   paper?: PaperSize
+  copies?: number
 }
 
 export interface AppContext {
@@ -17,8 +27,9 @@ export interface AppContext {
   fileToSend: File | null
   sendProgress: number
   paper?: PaperSize
+  copies: number
   sendStatus: string
-  receivedFile: File | null
+  received: ReceivedPdf[]
   activeTab: 'room' | 'print'
 }
 
@@ -31,20 +42,21 @@ export type AppEvent =
   // From fileTransferActor
   | { type: 'SEND_PROGRESS'; percent: number }
   | { type: 'SEND_DONE'; message: string }
-  | { type: 'PDF_RECEIVED'; file: File }
+  | { type: 'PDF_RECEIVED'; item: ReceivedPdf }
   // User interactions — join flow
   | { type: 'START_SCAN' }
   | { type: 'START_CODE_ENTRY' }
   | { type: 'CANCEL_JOIN' }
   | { type: 'JOIN_ROOM'; roomId: string }
   | { type: 'DISCONNECT' }
-  | { type: 'SEND_FILE'; file: File; paper?: PaperSize }
+  | { type: 'NEW_CODE' }
+  | { type: 'SEND_FILE'; file: File; paper?: PaperSize; copies: number }
   | { type: 'SEND_CANCEL' }
   | { type: 'SWITCH_TAB'; tab: 'room' | 'print' }
 
 // Actor input types — used by actor.ts when providing implementations
 export interface RoomActorInput { roomId: string; receiving: boolean }
-export interface FileTransferActorInput { file: File; peerId: string; paper?: PaperSize }
+export interface FileTransferActorInput { file: File; peerId: string; paper?: PaperSize; copies: number }
 
 export const printerPartyMachine = setup({
   types: {
@@ -85,6 +97,7 @@ export const printerPartyMachine = setup({
     setFileToSend: assign({
       fileToSend: ({ event }) => (event.type === 'SEND_FILE' ? event.file : null),
       paper: ({ event }) => event.type === 'SEND_FILE' ? event.paper : undefined,
+      copies: ({ event }) => event.type === 'SEND_FILE' ? event.copies : 1,
       sendStatus: '',
     }),
     clearFileToSend: assign({ fileToSend: null, paper: undefined }),
@@ -116,7 +129,8 @@ export const printerPartyMachine = setup({
     fileToSend: null,
     sendProgress: 0,
     sendStatus: '',
-    receivedFile: null,
+    received: [],
+    copies: 1,
     activeTab: 'print' as const,
   }),
   on: {
@@ -136,7 +150,12 @@ export const printerPartyMachine = setup({
       },
       on: {
         PDF_RECEIVED: {
-          actions: assign({ receivedFile: ({ event }) => event.file }),
+          actions: assign({ received: ({ context, event }) => [event.item, ...context.received].slice(0, 10) }),
+        },
+        NEW_CODE: {
+          target: 'printer',
+          reenter: true,
+          actions: ['clearPeers', assign({ printerRoomId: () => generateRoomId() })],
         },
         DISCONNECT: {
           target: 'printer',
@@ -274,6 +293,7 @@ export const printerPartyMachine = setup({
                   file: context.fileToSend!,
                   peerId: [...context.peers][0],
                   paper: context.paper,
+                  copies: context.copies,
                 }),
               },
               on: {
