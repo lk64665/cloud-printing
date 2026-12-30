@@ -39,6 +39,11 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
     <link rel="icon" type="image/png" sizes="32x32" href={`${base}/favicon-32x32.png`} />
     <link rel="icon" type="image/png" sizes="16x16" href={`${base}/favicon-16x16.png`} />
     <link rel="manifest" href={`${base}/site.webmanifest`} />
+
+    <script>
+      // Start connecting before the interface loads, so a scanned code pairs sooner.
+      import '../scripts/actor'
+    </script>
   </head>
   <body>
     <div class="desk">
@@ -46,7 +51,7 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
       <main class="wrap stage">
         <div class="intro">
           <h1>Print from your phone.</h1>
-          <p>No account and no app to install.</p>
+          <p>Send files straight to the print shop. No app and no login.</p>
         </div>
         <TabNav client:only="preact" />
         <SharePrinterPanel client:only="preact">
@@ -61,15 +66,15 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
       <ol>
         <li>
           <h3>Connect</h3>
-          <p>Scan the code on the laptop with your phone’s camera. You can also type the four characters.</p>
+          <p>Scan the shop’s QR code with your phone’s camera, or type the six-character code under it.</p>
         </li>
         <li>
           <h3>Set up the page</h3>
           <p>Add PDFs and photos in the order you want. Choose copies, greyscale or several pages per sheet, and check the preview.</p>
         </li>
         <li>
-          <h3>Print</h3>
-          <p>Send it. The finished PDF appears on the laptop with a Print button.</p>
+          <h3>Collect</h3>
+          <p>Send it and tell the shop your code, such as A014. The same code is on every sheet, so your pages can’t get mixed up.</p>
         </li>
       </ol>
     </section>
@@ -79,15 +84,23 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
       <div class="answers">
         <details>
           <summary>Is my file uploaded anywhere?</summary>
-          <p>No. It goes from your phone to the laptop over an encrypted connection. Public relay servers help the two devices find each other, but they don’t receive the file.</p>
+          <p>No. It goes from your phone to the shop’s laptop over an encrypted connection. Public relay servers help the two devices find each other, but they don’t receive the file.</p>
         </details>
         <details>
-          <summary>Who can connect to my laptop?</summary>
-          <p>Anyone who has the four-character code while the page is open. Press New code to disconnect everyone, and close the tab when you’re done.</p>
+          <summary>What happens to my file after printing?</summary>
+          <p>It stays in the shop’s open browser tab until they remove it or close the tab. The shop can still choose to download a copy, and shops using automatic Windows printing keep the PDF in a folder, so ask if it’s a private document.</p>
+        </details>
+        <details>
+          <summary>How do I know it’s the real shop?</summary>
+          <p>The shop’s QR code holds a fingerprint that only its own laptop can prove, so a copied code can’t collect your files. The typed code is shorter and weaker, so scan when you can.</p>
+        </details>
+        <details>
+          <summary>I run a print shop. How do I start?</summary>
+          <p>Open this page on your shop’s laptop, type your shop’s name and press Print poster. The code never changes, even after a restart or a network cut. Save a backup in case you change laptops.</p>
         </details>
         <details>
           <summary>It won’t connect. What can I do?</summary>
-          <p>Check that the page is still open on the laptop and that the code matches. Some college, office and guest Wi-Fi networks block direct connections, so try a phone hotspot for both devices.</p>
+          <p>Ask the shop to check that this page is open on their laptop. Some college, office and guest Wi-Fi networks block direct connections, so try a phone hotspot for both devices.</p>
         </details>
         <details>
           <summary>Sending is slow. What helps?</summary>

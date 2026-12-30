@@ -29,6 +29,7 @@ const contentTypes = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
 }

@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--s3);
+  gap: var(--s2);
 }
 
 #room-qr {
@@ -13,10 +13,21 @@
 }
 
 .room-id-display {
-  font-size: 84px;
+  font-size: 60px;
   font-weight: 680;
   line-height: 1;
   letter-spacing: 0.02em;
+}
+
+.poster-name {
+  font-size: 22px;
+  font-weight: 640;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.poster-only {
+  display: none;
 }
 
 .pairing div p:last-child {
@@ -86,6 +97,146 @@
   }
 
   .room-id-display {
-    font-size: 68px;
+    font-size: 52px;
+  }
+}
+
+.controls > .status {
+  margin-top: var(--s2);
+}
+
+.received-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The customer's code leads each job, because that's what gets called out at the counter. */
+.received li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.job-code {
+  font-size: 26px;
+  font-weight: 680;
+  line-height: 1.1;
+}
+
+.received .printed .job-code,
+.received .printed .received-name {
+  color: var(--text-soft);
+  font-weight: 500;
+}
+
+.shop-settings {
+  display: grid;
+  gap: var(--s1);
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+}
+
+.shop-settings label {
+  font-weight: 600;
+}
+
+.shop-settings > button {
+  justify-self: start;
+}
+
+.shop-settings summary {
+  padding: var(--s1) 0;
+  font-weight: 550;
+}
+
+.shop-settings details p {
+  color: var(--text-soft);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 44px;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* Printing this page prints the shop's poster, on its own A4 sheet. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body,
+  .desk {
+    height: 297mm;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: #fff;
+  }
+
+  .site-header,
+  .intro,
+  #tabs,
+  .controls,
+  .split,
+  .site-footer {
+    display: none !important;
+  }
+
+  .stage {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .sheet-column {
+    position: static;
+  }
+
+  .sheet.pairing {
+    aspect-ratio: auto;
+    width: 210mm;
+    height: 296mm;
+    align-items: center;
+    justify-content: center;
+    gap: 11mm;
+    padding: 16mm;
+    box-shadow: none;
+    text-align: center;
+  }
+
+  .poster-name {
+    font-size: 44pt;
+  }
+
+  #room-qr {
+    width: 130mm;
+    max-width: none;
+  }
+
+  .room-id-display {
+    font-size: 60pt;
+  }
+
+  .pairing div p:last-child {
+    font-size: 18pt;
+  }
+
+  .poster-only {
+    display: block;
+    max-width: 150mm;
+    font-size: 18pt;
+    line-height: 1.35;
   }
 }

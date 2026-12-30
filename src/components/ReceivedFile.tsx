@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { actor, printThroughReceiver } from '../scripts/actor'
 import type { ReceivedPdf } from '../scripts/machine'
 
-export default function ReceivedFile({ item }: { item: ReceivedPdf }) {
+const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`
+
+export default function ReceivedFile({ item, toPrinter }: { item: ReceivedPdf; toPrinter: boolean }) {
   const [url, setUrl] = useState('')
-  const [printing, setPrinting] = useState(false)
+  const [dialog, setDialog] = useState(false)
+  const [busy, setBusy] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
@@ -11,6 +15,9 @@ export default function ReceivedFile({ item }: { item: ReceivedPdf }) {
     setUrl(next)
     return () => URL.revokeObjectURL(next)
   }, [item.file])
+
+  const update = (changes: { printed?: boolean; note?: string }) =>
+    actor.send({ type: 'UPDATE_RECEIVED', id: item.id, changes })
 
   function openDialog() {
     try {
@@ -20,22 +27,48 @@ export default function ReceivedFile({ item }: { item: ReceivedPdf }) {
       // Some browsers show PDFs in a protected viewer that can't be printed from here.
       window.open(url, '_blank', 'noopener')
     }
+    update({ printed: true })
+  }
+
+  async function print() {
+    if (!toPrinter) {
+      if (dialog) openDialog()
+      else setDialog(true)
+      return
+    }
+    setBusy(true)
+    try {
+      const note = await printThroughReceiver(item)
+      update({ note, printed: note.includes('sent to the printer') })
+    } catch {
+      update({ note: 'Printing failed. Check the receiver window, then try again.' })
+    }
+    setBusy(false)
   }
 
   return (
-    <li>
-      <p class="received-name">{item.file.name}</p>
-      <p class="hint">
-        {item.time}{item.copies > 1 && `, print ${item.copies} copies`}{item.note && `. ${item.note}`}
-      </p>
-      {url && (
-        <div class="received-actions">
-          <button type="button" onClick={() => printing ? openDialog() : setPrinting(true)}>Print</button>
-          <a href={url} target="_blank" rel="noopener">Open</a>
-          <a href={url} download={item.file.name}>Download</a>
-        </div>
-      )}
-      {printing && url && <iframe ref={frame} class="visually-hidden" title={`Print ${item.file.name}`} src={url} onLoad={openDialog} />}
+    <li class={item.printed ? 'printed' : ''}>
+      <p class="job-code">{item.customer}</p>
+      <div class="job">
+        <p class="received-name">{item.file.name.replace(`${item.customer} `, '')}</p>
+        <p class="hint">
+          {count(item.sheets, 'sheet')}{item.copies > 1 && `, print ${item.copies} copies`}, {item.time}{item.note && `. ${item.note}`}
+        </p>
+        {url && (
+          <div class="received-actions">
+            <button type="button" class={item.printed ? 'secondary' : ''} disabled={busy} onClick={print}>
+              {busy ? 'Printing…' : item.printed ? 'Print again' : 'Print'}
+            </button>
+            <a href={url} target="_blank" rel="noopener">Open</a>
+            <a href={url} download={item.file.name}>Download</a>
+            <button type="button" class="muted-btn" aria-label={`Remove ${item.file.name}`}
+              onClick={() => actor.send({ type: 'REMOVE_RECEIVED', id: item.id })}>
+              Remove
+            </button>
+          </div>
+        )}
+        {dialog && url && <iframe ref={frame} class="visually-hidden" title={`Print ${item.file.name}`} src={url} onLoad={openDialog} />}
+      </div>
     </li>
   )
 }

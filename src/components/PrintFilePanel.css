@@ -32,11 +32,11 @@
 }
 
 #room-id-input {
-  width: 8.5rem;
+  width: 10.5rem;
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  text-transform: lowercase;
+  text-transform: uppercase;
 }
 
 #room-id-input::placeholder {
@@ -77,6 +77,7 @@
   overflow-wrap: anywhere;
 }
 
+.controls [role='alert'],
 .actions [role='alert'] {
   margin: 14px 0;
   padding-left: 12px;
@@ -219,4 +220,14 @@
   .connecting .status::before {
     animation: none;
   }
+}
+
+.customer-code {
+  margin-top: var(--s2);
+  font-size: 20px;
+}
+
+.customer-code strong {
+  font-size: 26px;
+  font-weight: 680;
 }
