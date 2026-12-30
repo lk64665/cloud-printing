@@ -1,216 +1,182 @@
 .step-label {
-  margin-top: 0;
-  margin-bottom: 12px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary);
+  margin: 20px 0 12px;
+  font-size: 1.05rem;
+  font-weight: 650;
 }
 
-/* Connect status */
 .connect-status {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
 
-.connect-status-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
-  color: var(--text-primary);
-}
-
-.connect-status-dot::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #22c55e;
-}
-
-/* Join methods */
-.join-methods {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
+.join-idle,
 .join-scan,
 .join-code {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 18px;
 }
 
-.muted-btn {
-  background: none;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  font-weight: 400;
-  padding: 4px 8px;
-  margin: 0;
-}
-
-.muted-btn:hover {
-  background: none;
-  color: var(--accent-hover);
-  box-shadow: none;
+.join-scan > div {
+  flex-basis: 100%;
 }
 
 .join-room-id {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-basis: 100%;
+  gap: 10px;
 }
 
 #room-id-input {
-  width: 8rem;
-  text-align: center;
-  font-size: 1.1rem;
-  font-weight: 600;
-  letter-spacing: 0.15em;
+  width: 8.5rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: 0.1em;
   text-transform: lowercase;
 }
 
-/* Scanner */
-#scanner {
-  margin-top: 16px;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid var(--card-border);
+#room-id-input::placeholder {
+  color: #767c81;
+  font-weight: 400;
 }
 
-#scan-status {
-  margin-top: 8px;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-/* Send section */
 .send-section {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--card-border);
+  margin-top: 24px;
+  padding-top: 4px;
+  border-top: 1.5px solid var(--key);
 }
 
-.send-section button:not(.cancel-btn) {
+.send-section > button {
   display: block;
-  margin: 0 auto;
+  width: 100%;
+}
+
+.send-section > button + button,
+.pdf-preview + button {
+  margin-top: 12px;
+}
+
+.send-section .hint {
+  margin-top: 12px;
+}
+
+.selected-file {
+  margin: 12px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.send-section [role='alert'] {
+  margin: 14px 0;
+  padding-left: 12px;
+  border-left: 4px solid var(--magenta);
+  font-weight: 550;
+}
+
+.send-status {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--yellow);
+  font-weight: 600;
+}
+
+.photo-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  min-width: 0;
+  margin: 16px 0 20px;
+  border: 0;
+}
+
+.photo-settings label {
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+
+.photo-settings select,
+.photo-settings input {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}
+
+/* The preview is a page lying in the paper tray. */
+.pdf-preview {
+  margin: 16px calc(var(--sheet-pad) * -1);
+  padding: 16px var(--sheet-pad);
+  background: var(--tray);
+}
+
+.pdf-page canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 14px auto;
+  background: var(--paper);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.3);
+}
+
+.pdf-page-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdf-page-navigation button {
+  min-height: 44px;
+  padding: 6px 16px;
 }
 
 #send-progress {
   margin-top: 16px;
 }
 
-#send-progress-text {
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  margin-top: 8px;
-  display: inline-block;
-}
-
 .progress-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
-.progress-row progress {
+/* Sending lays down cyan, magenta, yellow, then black. */
+.ink-bar {
   flex: 1;
+  height: 18px;
+  background: var(--tray);
+}
+
+.ink-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--cyan) 25%,
+    var(--magenta) 25% 50%,
+    var(--yellow) 50% 75%,
+    var(--key) 75%
+  );
 }
 
 .cancel-btn {
-  background: var(--cancel);
-  padding: 8px 16px;
-  font-size: 0.85rem;
+  min-height: 44px;
+  padding: 6px 16px;
+  background: var(--paper);
+  color: var(--key);
 }
 
-.cancel-btn:hover {
-  background: var(--cancel-hover);
-}
-
-.selected-file,
-.send-status,
-.send-section [role='alert'] {
-  margin: 12px 0;
+#send-progress-text {
+  display: block;
+  margin-top: 8px;
   overflow-wrap: anywhere;
 }
 
-.photo-settings {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-width: 0;
-  margin: 12px 0;
-  padding: 12px;
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-}
-
-.photo-settings legend {
-  padding: 0 4px;
-  font-size: 0.875rem;
-}
-
-.photo-settings select {
-  display: block;
-  width: 100%;
-  min-height: 2.5rem;
-  margin-top: 4px;
-  padding: 8px;
-  font: inherit;
-  color: var(--text-primary);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-}
-
-.photo-preview {
-  display: block;
-  max-width: 100%;
-  max-height: 65vh;
-  margin: 16px auto;
-  border: 1px solid var(--card-border);
-  object-fit: contain;
-}
-
-.send-section button + button {
-  margin-top: 12px;
-}
-
-.pdf-preview {
-  margin: 12px 0;
-}
-
-.pdf-preview canvas {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  margin: 12px auto;
-  border: 1px solid var(--card-border);
-}
-
-.pdf-page-navigation {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.photo-settings input[type='text'] {
-  width: 100%;
-  margin-top: 4px;
-  font: inherit;
-}
-
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   .photo-settings {
     grid-template-columns: 1fr;
   }

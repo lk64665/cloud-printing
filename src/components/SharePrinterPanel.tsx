@@ -74,26 +74,25 @@ export default function SharePrinterPanel() {
 
   const peerText = isConnected
     ? peerCount === 1
-      ? '1 peer connected'
-      : `${peerCount} peers connected`
-    : 'Waiting for connection...'
+      ? '1 phone connected'
+      : `${peerCount} devices connected`
+    : 'Waiting for a phone'
 
   return (
     <div id="tab-room" class={`tab-panel${activeTab === 'room' ? ' active' : ''}`}>
       <section id="room-section">
-        <h2 class="panel-title">Share Printer</h2>
+        <h2 class="panel-title">Scan to print here</h2>
         {isSending ? (
           <p class="room-hint">Disconnect from the other laptop to share this device.</p>
         ) : (
           <>
-            <p class="room-hint">Scan this code with your phone. Keep this tab open to receive files.</p>
-            <QRCode id="room-qr" value={roomUrl.href} size={200} fgColor="#292524" bgColor="transparent" />
+            <p class="room-hint">Point your phone camera at the code. Keep this tab open.</p>
+            <QRCode id="room-qr" value={roomUrl.href} size={232} fgColor="#161616" bgColor="#ffffff" />
+            <p class="room-hint">Or type this code on your phone:</p>
           </>
         )}
         <p class="room-id-display">{roomId}</p>
-        <span class={`peer-status${isConnected ? ' connected' : ''}`}>
-          <span class="peer-count">{peerText}</span>
-        </span>
+        <p class={`status${isConnected ? ' connected' : ''}`} role="status">{peerText}</p>
         {hasReceiver && !isSending && (
           <div class="printer-picker">
             <label for="output-printer">Printer</label>
@@ -113,14 +112,14 @@ export default function SharePrinterPanel() {
                 </option>
               ))}
             </select>
-            <button type="button" class="muted-btn" disabled={loadingPrinters} onClick={refreshPrinters}>
+            <button type="button" class="secondary" disabled={loadingPrinters} onClick={refreshPrinters}>
               Refresh printers
             </button>
             {printerError && <p role="alert">{printerError}</p>}
           </div>
         )}
         {receivedFile && receivedUrl && (
-          <div class="received-document" role="status">
+          <div class="received-document" role="status" key={receivedUrl}>
             <p>Received {receivedFile.name}</p>
             <a href={receivedUrl} download={receivedFile.name}>Download again</a>
             <a href={receivedUrl} target="_blank" rel="noopener">Open PDF to print</a>

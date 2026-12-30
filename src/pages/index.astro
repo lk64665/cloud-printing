@@ -4,9 +4,12 @@ import AppFooter from '../components/AppFooter.astro'
 import TabNav from '../components/TabNav'
 import SharePrinterPanel from '../components/SharePrinterPanel'
 import PrintFilePanel from '../components/PrintFilePanel'
+import '@fontsource-variable/archivo/wdth.css'
 import '../styles/global.css'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const site = 'https://cloud-printing-lb.vercel.app/'
+const description = 'Send a PDF or photo from your phone to a laptop, preview the page and print it.'
 ---
 
 <html lang="en">
@@ -14,26 +17,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
-    <title>printer kiosk — easy remote printing</title>
-    <meta name="description" content="easy remote printing" />
+    <title>Cloud Printing: print from your phone</title>
+    <meta name="description" content={description} />
 
-    <meta property="og:url" content="https://printer kiosk/" />
+    <meta property="og:url" content={site} />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="printer kiosk" />
-    <meta property="og:description" content="easy remote printing" />
-    <meta property="og:image" content="https://printer kiosk/opengraph.png" />
+    <meta property="og:title" content="Cloud Printing" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${site}opengraph.png`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="printer kiosk" />
-    <meta name="twitter:description" content="easy remote printing" />
-    <meta name="twitter:image" content="https://printer kiosk/opengraph.png" />
 
-    <meta name="theme-color" content="#f6f7f9" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#1fb6e8" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="printer kiosk" />
+    <meta name="apple-mobile-web-app-title" content="Cloud Printing" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/icon.svg`} />
     <link rel="apple-touch-icon" sizes="180x180" href={`${base}/apple-touch-icon.png`} />
     <link rel="icon" type="image/png" sizes="32x32" href={`${base}/favicon-32x32.png`} />
     <link rel="icon" type="image/png" sizes="16x16" href={`${base}/favicon-16x16.png`} />
@@ -41,9 +41,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
   </head>
   <body>
     <main>
-      <AppHeader />
-
-      <TabNav client:only="preact" />
+      <AppHeader>
+        <TabNav client:only="preact" />
+      </AppHeader>
 
       <div class="panels">
         <SharePrinterPanel client:only="preact" />
@@ -51,7 +51,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
       </div>
     </main>
 
-    <details><summary>Privacy &amp; terms · draft</summary><p><strong>Privacy policy</strong> Pairing uses network signalling to connect devices. The receiving laptop gets your document and print settings and can save a PDF. Downloads, print queues and paper copies may remain after disconnecting. Ask the receiver to remove them.</p><p><strong>Storage and marketing</strong> Session storage and device settings support requested features. Using this app does not opt you into promotions. Manage website cookies in browser settings.</p><p><strong>Terms and conditions</strong> Check the paired laptop before sending. Print only authorised files. Confirm any fees and collect your output directly with the printer operator. Respect others’ privacy and licences. Do not access another person’s data without permission. These terms do not authorise recurring charges.</p><p><strong>Access, correction or deletion</strong> Email Contactlakshaybansal@gmail.com with the app name and your request. Never send passwords or access tokens.</p></details>
+    <details class="terms"><summary>Privacy and terms (draft)</summary><p><strong>Privacy policy</strong> Pairing uses network signalling to connect devices. The receiving laptop gets your document and print settings and can save a PDF. Downloads, print queues and paper copies may remain after disconnecting. Ask the receiver to remove them.</p><p><strong>Storage and marketing</strong> Session storage and device settings support requested features. Using this app does not opt you into promotions. Manage website cookies in browser settings.</p><p><strong>Terms and conditions</strong> Check the paired laptop before sending. Print only authorised files. Confirm any fees and collect your output directly with the printer operator. Respect others’ privacy and licences. Do not access another person’s data without permission. These terms do not authorise recurring charges.</p><p><strong>Access, correction or deletion</strong> Email contactlakshaybansal@gmail.com with the app name and your request. Never send passwords or access tokens.</p></details>
     <AppFooter />
 
     <script is:inline define:vars={{ base }}>

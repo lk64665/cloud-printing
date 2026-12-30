@@ -91,19 +91,19 @@ export default function PdfPreview({ file }: { file: File }) {
     <div class="pdf-preview" aria-label="PDF preview">
       {pdf && pdf.numPages > 1 && (
         <div class="pdf-page-navigation">
-          <button type="button" disabled={page === 1} onClick={() => setPage(value => Math.max(1, value - 1))}>
+          <button type="button" class="secondary" disabled={page === 1} onClick={() => setPage(value => Math.max(1, value - 1))}>
             Previous
           </button>
-          <span aria-live="polite">{page} / {pdf.numPages}</span>
-          <button type="button" disabled={page === pdf.numPages} onClick={() => setPage(value => Math.min(pdf.numPages, value + 1))}>
+          <span aria-live="polite">Sheet {page} of {pdf.numPages}</span>
+          <button type="button" class="secondary" disabled={page === pdf.numPages} onClick={() => setPage(value => Math.min(pdf.numPages, value + 1))}>
             Next
           </button>
         </div>
       )}
       {status && <p role="status">{status}</p>}
       {error && <p role="alert">{error}</p>}
-      {fallbackUrl && <a href={fallbackUrl} target="_blank" rel="noopener">Open PDF preview in a new tab</a>}
-      <div ref={pageContainer} />
+      <div class="pdf-page" ref={pageContainer} />
+      {fallbackUrl && <a href={fallbackUrl} target="_blank" rel="noopener">Open full size</a>}
     </div>
   )
 }

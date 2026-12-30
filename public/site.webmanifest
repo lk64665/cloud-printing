@@ -1,12 +1,17 @@
 {
-  "name": "printer kiosk",
-  "short_name": "printer kiosk",
-  "description": "remote printing made painless",
+  "name": "Cloud Printing",
+  "short_name": "Cloud Printing",
+  "description": "Send a PDF or photo from your phone to a laptop, preview the page and print it.",
   "start_url": "./",
   "display": "standalone",
-  "theme_color": "#ede4ff",
-  "background_color": "#fde8ef",
+  "theme_color": "#1fb6e8",
+  "background_color": "#1fb6e8",
   "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
     {
       "src": "android-chrome-192x192.png",
       "sizes": "192x192",
@@ -18,7 +23,7 @@
       "type": "image/png"
     },
     {
-      "src": "android-chrome-512x512.png",
+      "src": "icon-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

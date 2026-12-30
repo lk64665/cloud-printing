@@ -47,7 +47,7 @@ async function saveReceivedFile(data: ArrayBuffer, metadata: FileMetadata) {
 }
 
 const roomActorImpl = fromCallback<AppEvent, RoomActorInput>(({ input, sendBack }) => {
-  const room = joinRoom({ appId: 'printer-party', relayRedundancy: 10 }, input.roomId)
+  const room = joinRoom({ appId: 'cloud-printing', relayRedundancy: 10 }, input.roomId)
   const [announceReceiver, getReceiver] = room.makeAction<string>('receiver')
   const [askForReceiver, getReceiverRequest] = room.makeAction<string>('receiver-req')
   const [postFile, getFile] = room.makeAction<ArrayBuffer>('file')

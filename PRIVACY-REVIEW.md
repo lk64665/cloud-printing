@@ -1,4 +1,4 @@
-# Printer Kiosk · release review
+# Cloud Printing · release review
 
 Draft • 22 December 2026
 

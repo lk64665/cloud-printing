@@ -51,14 +51,14 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
 
   return (
     <div class="send-section">
-      <h2 class="step-label">2. Prepare and send</h2>
-      <button disabled={!isConnected || isSending || preparing} onClick={() => fileInputRef.current?.click()}>
+      <h3 class="step-label">2. Set up the page</h3>
+      <button class={selected ? 'secondary' : ''} disabled={!isConnected || isSending || preparing} onClick={() => fileInputRef.current?.click()}>
         {selected ? 'Choose another file' : 'Choose file'}
       </button>
       <input
         ref={fileInputRef}
         type="file"
-        accept=".pdf,.jpg,.jpeg,.jepg,.png,.webp,.gif,.bmp,.avif,image/*,application/pdf"
+        accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/*,application/pdf"
         hidden
         onChange={(event) => {
           const file = event.currentTarget.files?.[0]
@@ -76,7 +76,7 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
       {oversized && <p role="alert">Choose a file no larger than 25 MB.</p>}
       {selected && (
         <fieldset class="photo-settings" disabled={preparing || isSending}>
-          <legend>Print settings</legend>
+          <legend class="visually-hidden">Print settings</legend>
           <label>Paper size
             <select value={settings.paper} onChange={event => updateSettings({ paper: event.currentTarget.value as PaperSize })}>
               {paperSizes.map(size => <option key={size}>{size}</option>)}
@@ -97,12 +97,12 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
             <input type="text" value={settings.pages} placeholder={isPdf ? 'All (e.g. 1-3, 5)' : '1'} disabled={!isPdf}
               onInput={event => updateSettings({ pages: event.currentTarget.value })} />
           </label>
-          <label>Page layout
+          <label>Pages per sheet
             <select value={settings.pagesPerSheet} disabled={!isPdf}
               onChange={event => updateSettings({ pagesPerSheet: Number(event.currentTarget.value) as PrintSettings['pagesPerSheet'] })}>
-              <option value="1">1 page per sheet</option>
-              <option value="2">2 pages per sheet</option>
-              <option value="4">4 pages per sheet</option>
+              <option value="1">1 per sheet</option>
+              <option value="2">2 per sheet</option>
+              <option value="4">4 per sheet</option>
             </select>
           </label>
           <label>Print sides
@@ -123,16 +123,18 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
         </fieldset>
       )}
       {selected && !isSending && (
-        <button disabled={oversized || preparing} onClick={showPreview}>{preparing ? 'Preparing preview…' : 'Preview'}</button>
+        <button disabled={oversized || preparing} class={prepared ? 'secondary' : ''} onClick={showPreview}>{preparing ? 'Preparing preview…' : prepared ? 'Refresh preview' : 'Preview'}</button>
       )}
       {prepared && <PdfPreview file={prepared} />}
       {prepared && !isSending && (
-        <button disabled={!isConnected} onClick={() => onSendFile(prepared, settings.paper)}>Submit</button>
+        <button disabled={!isConnected} onClick={() => onSendFile(prepared, settings.paper)}>Send to laptop</button>
       )}
       {isSending && (
         <div id="send-progress">
           <div class="progress-row">
-            <progress aria-label="File transfer progress" value={sendProgress} max={1} />
+            <div class="ink-bar" role="progressbar" aria-label="File transfer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(sendProgress * 100)}>
+              <span style={{ clipPath: `inset(0 ${100 - sendProgress * 100}% 0 0)` }} />
+            </div>
             {sendProgress < 1 && <button class="cancel-btn" onClick={onCancelSend}>Cancel</button>}
           </div>
           <span id="send-progress-text">
@@ -140,6 +142,7 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
           </span>
         </div>
       )}
+      {!isConnected && !selected && <p class="hint">Connect first, then choose a PDF or photo up to 25 MB.</p>}
       {error && <p role="alert">{error}</p>}
       {sendStatus && <p class="send-status" role="status">{sendStatus}</p>}
     </div>
