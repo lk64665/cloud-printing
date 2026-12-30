@@ -1,3 +1,13 @@
+.send-section {
+  --pane-pad: var(--s3);
+}
+
+@media (max-width: 760px) {
+  .send-section {
+    --pane-pad: var(--s2);
+  }
+}
+
 .step-label {
   margin: 20px 0 12px;
   font-size: 1.05rem;
@@ -35,13 +45,12 @@
   width: 8.5rem;
   font-size: 1.35rem;
   font-weight: 700;
-  font-stretch: 118%;
   letter-spacing: 0.1em;
   text-transform: lowercase;
 }
 
 #room-id-input::placeholder {
-  color: var(--grey);
+  color: var(--text-soft);
   font-weight: 400;
 }
 
@@ -86,7 +95,8 @@
 
 .send-section [role='alert'] {
   margin: 14px 0;
-  color: var(--alert);
+  padding-left: 12px;
+  border-left: 4px solid var(--text);
   font-weight: 550;
 }
 
@@ -98,9 +108,9 @@
   gap: 0 16px;
   margin-top: 16px;
   padding: 10px 16px;
-  border-radius: 8px;
-  background: var(--mark);
-  color: var(--on-mark);
+  border-radius: 4px;
+  background: var(--tint);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -135,16 +145,15 @@
 .more-settings summary {
   width: fit-content;
   padding: 11px 0;
-  color: var(--accent);
   font-weight: 550;
   cursor: pointer;
 }
 
 /* The preview is a page lying in the paper tray. */
 .preview-tray {
-  margin: 8px calc(var(--sheet-pad) * -1) 16px;
-  padding: 16px var(--sheet-pad);
-  background: var(--tray);
+  margin: 8px calc(var(--pane-pad) * -1) 16px;
+  padding: 16px var(--pane-pad);
+  background: var(--tint);
 }
 
 .preview-tray.stale .pdf-page {
@@ -209,8 +218,8 @@
 
 @keyframes searching {
   to {
-    border-color: var(--accent);
-    background: var(--accent);
+    border-color: var(--state);
+    background: var(--state);
   }
 }
 

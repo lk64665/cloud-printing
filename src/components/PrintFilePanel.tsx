@@ -19,8 +19,8 @@ export default function PrintFilePanel() {
 
   return (
     <div id="tab-print" class={`tab-panel${activeTab === 'print' ? ' active' : ''}`}>
-      <section id="scan-section">
-        <h2 class="panel-title">Send a file</h2>
+      <div class="pane">
+        <h2 class="panel-title">Send from this device</h2>
         <h3 class="step-label">1. Connect to the laptop</h3>
 
         {isConnecting && (
@@ -52,7 +52,7 @@ export default function PrintFilePanel() {
           onSendFile={(file, paper, copies) => actor.send({ type: 'SEND_FILE', file, paper, copies })}
           onCancelSend={() => actor.send({ type: 'SEND_CANCEL' })}
         />
-      </section>
+      </div>
     </div>
   )
 }

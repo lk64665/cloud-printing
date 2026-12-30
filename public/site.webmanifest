@@ -4,8 +4,8 @@
   "description": "Send a PDF or photo from your phone to a laptop, preview the page and print it.",
   "start_url": "./",
   "display": "standalone",
-  "theme_color": "#e6eaf5",
-  "background_color": "#e6eaf5",
+  "theme_color": "#96cfc9",
+  "background_color": "#96cfc9",
   "icons": [
     {
       "src": "icon.svg",
