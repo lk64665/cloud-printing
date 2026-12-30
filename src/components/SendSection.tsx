@@ -233,7 +233,7 @@ export default function SendSection({ isConnected, isSending, sendProgress, file
           {prepared && (
             <div class={`preview-tray${ready ? '' : ' stale'}`}>
               <p class="preview-summary" role="status">
-                {progress || `${count(prepared.pages, 'page')} on ${count(prepared.sheets, 'sheet')}${settings.copies > 1 ? `, ${settings.copies} copies` : ''}`}
+                {progress || `${count(prepared.pages, 'page')} on ${count(prepared.sheets, 'sheet')}${settings.copies > 1 ? `, ${settings.copies} copies` : ''} (${Math.max(0.1, prepared.file.size / 1e6).toFixed(1)} MB)`}
               </p>
               <PdfPreview file={prepared.file} />
             </div>
