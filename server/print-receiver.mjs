@@ -18,7 +18,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PRINT_PORT must be an integer between 1 and 65535.')
 }
 const origin = `http://${host}:${port}`
-const senderUrl = process.env.PRINT_SENDER_URL?.trim() || 'https://cloud-printing-nine.vercel.app/'
+const senderUrl = process.env.PRINT_SENDER_URL?.trim() || 'https://cloud-printing-lb.vercel.app/'
 const maximumSize = 25 * 1024 * 1024
 const paperSizes = new Map([['A4', 'A4'], ['Letter', 'letter'], ['A5', 'A5'], ['Legal', 'legal']])
 const contentTypes = {

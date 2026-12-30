@@ -20,8 +20,8 @@ export default function JoinMethods() {
   return (
     <div class="join-methods">
       {!isScanning && !isEnteringCode ? (
-        <div class="join-idle" style="display:flex;flex-direction:column;gap:0.5rem">
-          <button onClick={() => actor.send({ type: 'START_SCAN' })}>Scan QR Code</button>
+        <div class="join-idle">
+          <button onClick={() => actor.send({ type: 'START_SCAN' })}>Scan QR code</button>
           <button class="muted-btn" onClick={() => actor.send({ type: 'START_CODE_ENTRY' })}>Enter code instead</button>
         </div>
       ) : isScanning ? (
@@ -53,7 +53,8 @@ export default function JoinMethods() {
             <input
               type="text"
               id="room-id-input"
-              placeholder="code"
+              placeholder="abcd"
+              aria-label="Four-character code from the laptop"
               maxLength={4}
               autocapitalize="none"
               autocomplete="off"
@@ -61,10 +62,10 @@ export default function JoinMethods() {
               onInput={(e) => setRoomIdInput((e.target as HTMLInputElement).value)}
               onKeyDown={(e) => e.key === 'Enter' && joinByInput()}
             />
-            <button onClick={joinByInput}>Join</button>
+            <button onClick={joinByInput}>Connect</button>
           </div>
           <button class="muted-btn" onClick={() => actor.send({ type: 'START_SCAN' })}>
-            Scan QR instead
+            Scan QR code instead
           </button>
           <button class="muted-btn" onClick={() => actor.send({ type: 'CANCEL_JOIN' })}>
             Cancel

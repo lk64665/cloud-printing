@@ -18,16 +18,16 @@ export default function PrintFilePanel() {
   return (
     <div id="tab-print" class={`tab-panel${activeTab === 'print' ? ' active' : ''}`}>
       <section id="scan-section">
-        <h2 class="panel-title">Print File</h2>
-        <h2 class="step-label">1. Connect</h2>
+        <h2 class="panel-title">Send a file</h2>
+        <h3 class="step-label">1. Connect to the laptop</h3>
 
         {!isConnected && <JoinMethods />}
 
         {isConnected && (
           <div class="connect-status">
-            <span class="connect-status-dot">{peerText}</span>
+            <span class="status connected" role="status">{peerText}</span>
             <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>
-              Connect to another laptop
+              Disconnect
             </button>
           </div>
         )}

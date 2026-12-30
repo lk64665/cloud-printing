@@ -2,7 +2,7 @@
 
 Send a PDF or photo from your phone to a laptop, set up the page first, and print it. No account, no app to install on the phone, and the file isn't uploaded to a server.
 
-**[Open the web app](https://cloud-printing-nine.vercel.app/)** on a laptop, then scan its QR code with your phone.
+**[Open the web app](https://cloud-printing-lb.vercel.app/)** on a laptop, then scan its QR code with your phone.
 
 ![A phone connected to a laptop sets a PDF to two pages per sheet, previews it and submits it. The laptop receives the PDF.](docs/images/demo.gif)
 
@@ -10,7 +10,7 @@ Send a PDF or photo from your phone to a laptop, set up the page first, and prin
 
 ## Built on printer.party
 
-This project started from [printer.party](https://github.com/bemayr/printer.party) by [Bernhard Mayr](https://github.com/bemayr), used under the ISC License. The pairing flow, the four-character codes, the core state machine and the original interface are his work.
+This project started from [printer.party](https://github.com/bemayr/printer.party) by [Bernhard Mayr](https://github.com/bemayr), used under the ISC License. The pairing flow, the four-character codes, the core state machine and the first version of the interface are his work.
 
 I added:
 
@@ -18,7 +18,7 @@ I added:
 - **An exact preview:** the PDF you check on the phone is the same file the laptop gets. Changing a setting means previewing again.
 - **Receipts:** the phone is told what happened on the laptop, or that no confirmation arrived.
 - **A Windows receiver:** a small local Node.js server that saves each PDF and can print it without anyone at the laptop.
-- **A new layout** for the web interface.
+- **A redesigned interface and icon.** The page is drawn as a printer, with sheets feeding out of it.
 
 ## How it works
 
@@ -67,6 +67,8 @@ npm.cmd run build
 npm.cmd run receiver
 ```
 
+If you set the receiver up before 30 December 2026, pull the latest code and build again. Older builds can't pair with the current site.
+
 Open http://127.0.0.1:4321 **on the laptop** and scan its QR code. PDFs are saved to **Downloads / Cloud Printing**.
 
 To print as well as save, install [SumatraPDF](https://www.sumatrapdfreader.org/download-free-pdf-viewer) and point the receiver to it:
@@ -76,7 +78,7 @@ $env:SUMATRA_PDF_PATH = 'C:\Program Files\SumatraPDF\SumatraPDF.exe'
 npm.cmd run receiver
 ```
 
-Then pick a printer under **Share Printer → Printer**. Your choice lasts until the receiver restarts. If printing fails, the PDF is still saved. Double-sided printing depends on the printer and its driver.
+Then choose one under **Printer** on the laptop page. Your choice lasts until the receiver restarts. If printing fails, the PDF is still saved. Double-sided printing depends on the printer and its driver.
 
 <details>
 <summary>Receiver settings</summary>

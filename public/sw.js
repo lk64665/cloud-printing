@@ -1,4 +1,4 @@
-const CACHE_NAME = `printer-party-v2:${self.registration.scope}`
+const CACHE_NAME = `cloud-printing-v1:${self.registration.scope}`
 const SHELL_ASSETS = ['./', './index.html']
 
 self.addEventListener('install', (event) => {
@@ -13,7 +13,8 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key === 'printer-party-v1' && self.registration.scope === `${self.location.origin}/`)
+          .filter((key) => key === `printer-party-v2:${self.registration.scope}` ||
+            (key === 'printer-party-v1' && self.registration.scope === `${self.location.origin}/`))
           .map((key) => caches.delete(key))
       )
     )

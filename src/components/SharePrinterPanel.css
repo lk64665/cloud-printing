@@ -1,93 +1,65 @@
 #room-qr {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
-  padding: 16px;
-  background: white;
-  border-radius: 16px;
-  border: 1px solid var(--card-border);
-  width: fit-content;
-  margin-left: auto;
-  margin-right: auto;
+  display: block;
+  width: min(232px, 100%);
+  height: auto;
+  margin: 24px 0;
 }
 
 .room-id-display {
-  text-align: center;
-  font-size: 2.5rem;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-transform: lowercase;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: var(--accent);
-  margin-bottom: 8px;
-}
-
-.room-hint {
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  margin-bottom: 12px;
-}
-
-.peer-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 24px auto 0;
-}
-
-.peer-status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--disabled-bg);
-}
-
-.peer-status.connected::before {
-  background: #22c55e;
-}
-
-.peer-count {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-.peer-status.connected .peer-count {
-  color: var(--text-primary);
-}
-
-.received-document {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-  overflow-wrap: anywhere;
-}
-
-.received-document a {
-  color: var(--accent);
-  font-weight: 600;
+  margin: 2px 0 20px;
+  font-size: clamp(3.25rem, 9vw, 4.75rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: 0.06em;
 }
 
 .printer-picker {
   display: grid;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 24px;
 }
 
-.printer-picker select {
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 8px 12px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font: inherit;
+.printer-picker label {
+  font-weight: 600;
 }
 
 .printer-picker button {
   justify-self: start;
+}
+
+/* A received file feeds out like a page. */
+.received-document {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--yellow);
+  overflow-wrap: anywhere;
+  animation: feed 0.7s cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+.received-document p {
+  flex-basis: 100%;
+}
+
+.received-document p,
+.received-document a {
+  font-weight: 600;
+}
+
+@keyframes feed {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .received-document {
+    animation: none;
+  }
 }

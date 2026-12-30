@@ -1,140 +1,32 @@
 ---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 ---
 
-<header class="app-header">
-  <img src="/icon.png" alt="printer kiosk" class="app-icon" width="64" height="64" />
-  <div>
-    <h1>printer kiosk</h1>
-    <p class="subtitle">printing without the drama</p>
+<header class="printer">
+  <div class="printer-top">
+    <img src={`${base}/icon.svg`} alt="" width="48" height="48" />
+    <h1>Cloud Printing</h1>
+    <button id="info-btn" class="printer-btn" type="button">How it works</button>
   </div>
-  <button id="info-btn" class="info-btn" aria-label="How it works" title="How it works">?</button>
+  <slot />
+  <div class="printer-slot" aria-hidden="true"></div>
 </header>
 
-<div id="info-overlay" class="info-overlay" hidden>
-  <div class="info-card">
-    <h2>How it works</h2>
-    <ol>
-      <li>
-        <strong>Open this site</strong> on the computer connected to your
-        printer &mdash; it creates a code and QR code.
-      </li>
-      <li>
-        <strong>On your phone</strong>, open printer kiosk and enter the
-        code or scan the QR code to connect.
-      </li>
-      <li>
-        <strong>Pick a file</strong> (PDF or image) on your phone and tap Print
-        &mdash; it gets sent directly to the other device and opens the print
-        dialog.
-      </li>
-    </ol>
-    <p>Files are transferred peer-to-peer. Nothing is uploaded to a server.</p>
-  </div>
-</div>
+<dialog id="info" aria-labelledby="info-title">
+  <h2 id="info-title">How it works</h2>
+  <ol>
+    <li>Open this site on the laptop. It shows a QR code and a four-character code.</li>
+    <li>Scan the QR code with your phone, or type the code there.</li>
+    <li>Choose a PDF or photo, set up the page and check the preview.</li>
+    <li>Tap <strong>Send to laptop</strong>. The laptop downloads the PDF, ready to print.</li>
+  </ol>
+  <p>The file goes from your phone to the laptop. It isn’t uploaded to a server.</p>
+  <p>Anyone with the code can connect while the laptop tab is open, so close the tab when you’re done.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 
 <script>
-  const infoOverlay = document.getElementById('info-overlay') as HTMLDivElement
-  const infoBtn = document.getElementById('info-btn')!
-  let infoOpen = false
-
-  infoBtn.addEventListener('click', () => {
-    infoOpen = !infoOpen
-    infoOverlay.hidden = !infoOpen
-    infoBtn.textContent = infoOpen ? '\u00d7' : '?'
-    infoBtn.setAttribute('aria-label', infoOpen ? 'Close info' : 'How it works')
-  })
+  const info = document.getElementById('info') as HTMLDialogElement
+  document.getElementById('info-btn')!.addEventListener('click', () => info.showModal())
+  info.addEventListener('click', event => { if (event.target === info) info.close() })
 </script>
-
-<style>
-  .app-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 24px;
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 16px;
-    box-shadow: var(--card-shadow);
-  }
-
-  .app-header h1 {
-    font-size: 1.5rem;
-    margin-bottom: 0;
-  }
-
-  .app-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    box-shadow: var(--card-shadow);
-    flex-shrink: 0;
-  }
-
-  .subtitle {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-  }
-
-  .info-btn {
-    margin-left: auto;
-    margin-right: 0;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 0.9rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: var(--card-bg);
-    color: var(--text-secondary);
-    border: 1px solid var(--card-border);
-    box-shadow: none;
-  }
-
-  .info-btn:hover {
-    background: var(--accent-soft);
-    color: var(--accent-hover);
-    border-color: var(--accent);
-    box-shadow: none;
-    transform: none;
-  }
-
-  .info-overlay {
-    z-index: 10;
-    margin-top: 16px;
-  }
-
-  .info-overlay[hidden] {
-    display: none;
-  }
-
-  .info-card {
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 16px;
-    padding: 24px;
-    box-shadow: var(--card-shadow);
-  }
-
-  .info-card h2 {
-    margin-top: 0;
-    margin-top: 0;
-    margin-bottom: 16px;
-  }
-
-  .info-card ol {
-    padding-left: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .info-card p {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-  }
-</style>
