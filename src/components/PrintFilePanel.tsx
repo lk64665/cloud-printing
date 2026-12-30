@@ -6,6 +6,8 @@ import './PrintFilePanel.css'
 
 export default function PrintFilePanel() {
   const isConnected = useSelector(actor, (s) => s.hasTag('peer-connected'))
+  const isConnecting = useSelector(actor, (s) => s.matches('printing') && !s.hasTag('peer-connected'))
+  const roomId = useSelector(actor, (s) => s.context.printingRoomId)
   const isSending = useSelector(actor, (s) => s.hasTag('sending'))
   const sendProgress = useSelector(actor, (s) => s.context.sendProgress)
   const sendStatus = useSelector(actor, (s) => s.context.sendStatus)
@@ -21,6 +23,15 @@ export default function PrintFilePanel() {
         <h2 class="panel-title">Send a file</h2>
         <h3 class="step-label">1. Connect to the laptop</h3>
 
+        {isConnecting && (
+          <div class="connecting">
+            <div class="connect-status">
+              <span class="status" role="status">Looking for laptop {roomId}…</span>
+              <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>Stop</button>
+            </div>
+            <p class="hint">Keep the site open on the laptop. If this takes more than 30 seconds, check the code or try another network.</p>
+          </div>
+        )}
         {!isConnected && <JoinMethods />}
 
         {isConnected && (
