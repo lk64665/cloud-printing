@@ -11,14 +11,14 @@ export default function TabNav() {
         aria-pressed={activeTab === 'room'}
         onClick={() => actor.send({ type: 'SWITCH_TAB', tab: 'room' })}
       >
-        Receive
+        Receive files
       </button>
       <button
         class={`tab${activeTab === 'print' ? ' active' : ''}`}
         aria-pressed={activeTab === 'print'}
         onClick={() => actor.send({ type: 'SWITCH_TAB', tab: 'print' })}
       >
-        Send
+        Send files
       </button>
     </nav>
   )

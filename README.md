@@ -21,7 +21,7 @@ I added:
 - **New code:** one tap disconnects every phone using the old code.
 - **Receipts:** the phone is told what happened on the laptop, or that no confirmation arrived.
 - **A Windows receiver:** a small local Node.js server that saves each PDF and can print it without anyone at the laptop.
-- **A redesigned site and icon.** Four colours worked out from one teal with the golden angle, and orange only on things you can click.
+- **A redesigned site and icon.** The white page on screen is the paper: it shows the pairing code when receiving and the real print preview when sending. Light and dark themes.
 
 ## How it works
 

@@ -30,7 +30,7 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
     <meta name="twitter:card" content="summary_large_image" />
 
     <meta name="theme-color" content="#96cfc9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d2d2a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0b0d0d" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cloud Printing" />
@@ -41,20 +41,18 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
     <link rel="manifest" href={`${base}/site.webmanifest`} />
   </head>
   <body>
-    <div class="top">
+    <div class="desk">
       <AppHeader />
-      <main class="wrap">
+      <main class="wrap stage">
         <div class="intro">
-          <h1>Print from your phone</h1>
-          <p>Open this page on the laptop, scan the code, and send your PDFs and photos across. No account and no app to install.</p>
+          <h1>Print from your phone.</h1>
+          <p>No account and no app to install.</p>
         </div>
         <TabNav client:only="preact" />
-        <div class="tool">
-          <SharePrinterPanel client:only="preact">
-            <p slot="fallback" class="loading">Getting a code…</p>
-          </SharePrinterPanel>
-          <PrintFilePanel client:only="preact" />
-        </div>
+        <SharePrinterPanel client:only="preact">
+          <div slot="fallback" class="sheet-column"><div class="sheet empty"><p>Getting a code…</p></div></div>
+        </SharePrinterPanel>
+        <PrintFilePanel client:only="preact" />
       </main>
     </div>
 
