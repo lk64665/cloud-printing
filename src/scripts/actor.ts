@@ -57,6 +57,9 @@ function receivedPdf(data: ArrayBuffer, metadata: FileMetadata, customer: string
     sheets: within(metadata.sheets, 10_000),
     copies: within(metadata.copies, 20),
     time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    receivedAt: Date.now(),
+    ...(typeof metadata.gray === 'boolean' && { gray: metadata.gray }),
+    ...(typeof metadata.duplex === 'boolean' && { duplex: metadata.duplex }),
     note: '',
     printed: false,
   }
@@ -284,6 +287,8 @@ const fileTransferActorImpl = fromCallback<AppEvent, FileTransferActorInput>(({ 
     paper: input.paper,
     copies: input.copies,
     sheets: input.sheets,
+    gray: input.gray,
+    duplex: input.duplex,
   }
 
   if (link) {

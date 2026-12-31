@@ -3,6 +3,7 @@ import { actor } from '../scripts/actor'
 import { shopCode } from '../scripts/codes'
 import JoinMethods from './JoinMethods'
 import SendSection from './SendSection'
+import { RegistrationMark, StampedPage } from './TicketParts'
 import './PrintFilePanel.css'
 
 export default function PrintFilePanel() {
@@ -22,37 +23,42 @@ export default function PrintFilePanel() {
     <div id="tab-print" class={`tab-panel${activeTab === 'print' ? ' active' : ''}`}>
       <SendSection
         connect={<>
-          <h3 class="step-label">1. Connect to the shop</h3>
-
-          {isConnecting && (
-            <div class="connecting">
-              <div class="connect-status">
-                <span class="status" role="status">
-                  {isOffline ? 'You’re offline. Waiting for the internet…' : `Looking for shop ${shopCode(address).toUpperCase()}…`}
-                </span>
-                <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>Stop</button>
-              </div>
-              <p class="hint">You can add your files while you wait. If this takes more than 30 seconds, check that the shop’s laptop is on, or try another network.</p>
+          <p class="where">
+            <span>{isConnected && shop
+              ? `Printing at ${shop.name ? `${shop.name} · ` : ''}${shopCode(shop.id).toUpperCase()}`
+              : 'Print from your phone · No app, no login'}</span>
+            {isConnected && <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>Disconnect</button>}
+          </p>
+          <section class="ticket" aria-label="Your token">
+            <div class="ticket-top">
+              <p class="ticket-label">{isConnected ? 'Your token' : 'Get your token'}<RegistrationMark /></p>
+              {isConnected && shop ? (
+                <div role="status">
+                  <p class="token">{customer}</p>
+                  <p>Say this at the counter when you collect your prints.</p>
+                </div>
+              ) : isConnecting ? (
+                <>
+                  <p class="token blank" aria-hidden="true">----</p>
+                  <div class="connecting connect-status">
+                    <span class="status" role="status">
+                      {isOffline ? 'You’re offline. Waiting for the internet…' : `Looking for shop ${shopCode(address).toUpperCase()}…`}
+                    </span>
+                    <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>Stop</button>
+                  </div>
+                  <p class="hint">You can add your files while you wait. If this takes more than 30 seconds, check that the shop’s laptop is on, or try another network.</p>
+                </>
+              ) : (
+                <>
+                  <h1>Connect to the shop</h1>
+                  <JoinMethods />
+                </>
+              )}
             </div>
-          )}
-          {!isConnected && !isConnecting && <JoinMethods />}
-
-          {isConnected && shop && (
-            <>
-              <div class="connect-status">
-                <span class="status connected" role="status">
-                  Connected to {shop.name || `shop ${shopCode(shop.id).toUpperCase()}`}
-                </span>
-                <button class="muted-btn" onClick={() => actor.send({ type: 'DISCONNECT' })}>
-                  Disconnect
-                </button>
-              </div>
-              <div class="token-ticket">
-                <p class="customer-code"><span class="token-label">Your code here</span> <strong>{customer}</strong></p>
-                <p class="hint">It’s printed small on the top left of every sheet. Tell it to the shop when you collect.</p>
-              </div>
-            </>
-          )}
+            <div class="ticket-stub">
+              <p class="stub-note"><StampedPage /><span>Your token is stamped <b>top-left</b> on every page, so your prints never get mixed up.</span></p>
+            </div>
+          </section>
         </>}
           isConnected={isConnected}
           owner={isConnected && shop ? `${shop.id}/${customer}` : ''}
@@ -60,7 +66,7 @@ export default function PrintFilePanel() {
           sendProgress={sendProgress}
           fileName={fileName}
           sendStatus={sendStatus}
-          onSendFile={(file, paper, copies, sheets) => actor.send({ type: 'SEND_FILE', file, paper, copies, sheets })}
+          onSendFile={(file, paper, copies, sheets, gray, duplex) => actor.send({ type: 'SEND_FILE', file, paper, copies, sheets, gray, duplex })}
           onCancelSend={() => actor.send({ type: 'SEND_CANCEL' })}
         />
     </div>

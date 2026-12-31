@@ -11,6 +11,10 @@ export interface ReceivedPdf {
   sheets: number
   copies: number
   time: string
+  receivedAt: number
+  // Unknown when the phone runs an older version of the site.
+  gray?: boolean
+  duplex?: boolean
   note: string
   printed: boolean
 }
@@ -23,6 +27,8 @@ export interface FileMetadata {
   paper?: PaperSize
   copies?: number
   sheets?: number
+  gray?: boolean
+  duplex?: boolean
 }
 
 export type Link = 'connecting' | 'online' | 'offline' | 'other-tab'
@@ -39,6 +45,8 @@ export interface AppContext {
   paper?: PaperSize
   copies: number
   sheets: number
+  gray: boolean
+  duplex: boolean
   sendStatus: string
   received: ReceivedPdf[]
   activeTab: 'room' | 'print'
@@ -65,13 +73,13 @@ export type AppEvent =
   | { type: 'CANCEL_JOIN' }
   | { type: 'JOIN_ROOM'; address: string }
   | { type: 'DISCONNECT' }
-  | { type: 'SEND_FILE'; file: File; paper?: PaperSize; copies: number; sheets: number }
+  | { type: 'SEND_FILE'; file: File; paper?: PaperSize; copies: number; sheets: number; gray: boolean; duplex: boolean }
   | { type: 'SEND_CANCEL' }
   | { type: 'SWITCH_TAB'; tab: 'room' | 'print' }
 
 // Actor input types — used by actor.ts when providing implementations
 export interface RoomActorInput { address: string; receiving: boolean }
-export interface FileTransferActorInput { file: File; peerId: string; paper?: PaperSize; copies: number; sheets: number }
+export interface FileTransferActorInput { file: File; peerId: string; paper?: PaperSize; copies: number; sheets: number; gray: boolean; duplex: boolean }
 
 export const printerPartyMachine = setup({
   types: {
@@ -122,6 +130,8 @@ export const printerPartyMachine = setup({
       paper: ({ event }) => event.type === 'SEND_FILE' ? event.paper : undefined,
       copies: ({ event }) => event.type === 'SEND_FILE' ? event.copies : 1,
       sheets: ({ event }) => event.type === 'SEND_FILE' ? event.sheets : 1,
+      gray: ({ event }) => event.type === 'SEND_FILE' && event.gray,
+      duplex: ({ event }) => event.type === 'SEND_FILE' && event.duplex,
       sendStatus: '',
     }),
     clearFileToSend: assign({ fileToSend: null, paper: undefined }),
@@ -161,6 +171,8 @@ export const printerPartyMachine = setup({
     received: [],
     copies: 1,
     sheets: 1,
+    gray: false,
+    duplex: false,
     activeTab: 'print' as const,
   }),
   on: {
@@ -338,6 +350,8 @@ export const printerPartyMachine = setup({
                   paper: context.paper,
                   copies: context.copies,
                   sheets: context.sheets,
+                  gray: context.gray,
+                  duplex: context.duplex,
                 }),
               },
               on: {

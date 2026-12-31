@@ -1,7 +1,6 @@
 ---
-import AppHeader from '../components/AppHeader.astro'
 import AppFooter from '../components/AppFooter.astro'
-import TabNav from '../components/TabNav'
+import TopBar from '../components/TopBar'
 import SharePrinterPanel from '../components/SharePrinterPanel'
 import PrintFilePanel from '../components/PrintFilePanel'
 import '@fontsource-variable/bricolage-grotesque'
@@ -52,16 +51,9 @@ const description = 'Send a PDF or photo from your phone to a laptop, preview th
   </head>
   <body>
     <div class="desk">
-      <AppHeader />
+      <TopBar client:only="preact" />
       <main class="wrap stage">
-        <div class="intro">
-          <h1>Print from your phone.</h1>
-          <p>Send files straight to the print shop. No app and no login.</p>
-        </div>
-        <TabNav client:only="preact" />
-        <SharePrinterPanel client:only="preact">
-          <div slot="fallback" class="sheet-column"><div class="sheet empty"><p>Getting a code…</p></div></div>
-        </SharePrinterPanel>
+        <SharePrinterPanel client:only="preact" />
         <PrintFilePanel client:only="preact" />
       </main>
     </div>

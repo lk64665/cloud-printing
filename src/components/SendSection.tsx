@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { defaultPrintSettings, isPdf, paperSizes, preparePrint } from '../scripts/printLayout'
 import type { PaperSize, PreparedPrint, PrintSettings } from '../scripts/printLayout'
 import PdfPreview from './PdfPreview'
+import { UploadIcon } from './TicketParts'
 
 interface Props {
   connect: ComponentChildren
@@ -13,7 +14,7 @@ interface Props {
   sendProgress: number
   fileName: string
   sendStatus: string
-  onSendFile: (file: File, paper: PaperSize, copies: number, sheets: number) => void
+  onSendFile: (file: File, paper: PaperSize, copies: number, sheets: number, gray: boolean, duplex: boolean) => void
   onCancelSend: () => void
 }
 
@@ -126,6 +127,7 @@ export default function SendSection({ connect, isConnected, owner, isSending, se
     changeFiles(next)
   }
 
+  const delivered = sent && !isSending && sendStatus.includes('has your file')
   const hasPhoto = files.some(file => !isPdf(file))
 
   return (
@@ -133,28 +135,36 @@ export default function SendSection({ connect, isConnected, owner, isSending, se
     <div class="controls send-section">
       <h2 class="visually-hidden">Send files</h2>
       {connect}
-      <h3 class="step-label">2. Add files</h3>
+      <button type="button" class={`big-button${files.length || !isConnected ? ' secondary' : ''}`} disabled={isSending} onClick={() => fileInputRef.current?.click()}>
+        <UploadIcon />
+        {files.length ? 'Add more files' : 'Choose file & send'}
+      </button>
+      <p class="formats">PDF · JPG · PNG</p>
       {files.length > 0 && (
+        <div class="card">
+        <div class="card-head"><h3 class="step-label">Your files</h3><span>{String(files.length).padStart(2, '0')}</span></div>
         <ul class="file-list">
           {files.map((file, index) => (
             <li key={`${file.name}-${file.lastModified}-${index}`}>
-              <span>{file.name}</span>
-              {index > 0 && (
+              <div class="file-name">
+                <span>{file.name}</span>
+                <small>{isPdf(file) ? 'PDF' : 'PHOTO'} · {Math.max(0.1, file.size / 1e6).toFixed(1)} MB</small>
+              </div>
+              {delivered && <span class="stamp">Sent</span>}
+              {!delivered && index > 0 && (
                 <button type="button" class="muted-btn" disabled={isSending} aria-label={`Move ${file.name} up`} onClick={() => moveUp(index)}>
                   Move up
                 </button>
               )}
-              <button type="button" class="muted-btn" disabled={isSending} aria-label={`Remove ${file.name}`}
+              {!delivered && <button type="button" class="muted-btn" disabled={isSending} aria-label={`Remove ${file.name}`}
                 onClick={() => changeFiles(files.filter((_, other) => other !== index))}>
                 Remove
-              </button>
+              </button>}
             </li>
           ))}
         </ul>
+        </div>
       )}
-      <button type="button" class={files.length ? 'secondary' : ''} disabled={isSending} onClick={() => fileInputRef.current?.click()}>
-        {files.length ? 'Add more files' : 'Choose PDFs or photos'}
-      </button>
       <input
         ref={fileInputRef}
         type="file"
@@ -166,11 +176,10 @@ export default function SendSection({ connect, isConnected, owner, isSending, se
           event.currentTarget.value = ''
         }}
       />
-      {!files.length && <p class="hint">Pick several to print them together, in order.</p>}
 
       {files.length > 0 && (
-        <>
-          <h3 class="step-label">3. Check the page</h3>
+        <div class="card">
+          <h3 class="step-label">Print settings</h3>
           <fieldset class="print-settings" disabled={isSending}>
             <legend class="visually-hidden">Print settings</legend>
             <label>Copies
@@ -237,8 +246,7 @@ export default function SendSection({ connect, isConnected, owner, isSending, se
               )}
             </fieldset>
           </details>
-
-        </>
+        </div>
       )}
     </div>
 
@@ -260,11 +268,11 @@ export default function SendSection({ connect, isConnected, owner, isSending, se
       {files.length > 0 && (
         <>
           {!isSending && (
-            <button type="button" class="send-button" disabled={!isConnected || !ready || !prepared}
+            <button type="button" class="send-button big-button" disabled={!isConnected || !ready || !prepared}
               onClick={() => {
                 if (!prepared) return
                 setSent(true)
-                onSendFile(prepared.file, settings.paper, settings.copies, prepared.sheets)
+                onSendFile(prepared.file, settings.paper, settings.copies, prepared.sheets, settings.color === 'gray', settings.sides !== 'simplex')
               }}>
               {isConnected ? sent ? 'Send again' : 'Send to the shop' : 'Connect to a shop to send'}
             </button>
