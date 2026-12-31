@@ -36,8 +36,5 @@
     "react-qr-code": "^2.0.18",
     "trystero": "^0.22.0",
     "xstate": "^5.28.0"
-  },
-  "contributors": [
-    "Bernhard Mayr (https://github.com/bemayr), original author of printer.party"
-  ]
+  }
 }
