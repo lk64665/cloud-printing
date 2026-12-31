@@ -288,8 +288,3 @@
   right: calc(-1 * var(--s3) - 12px);
 }
 
-@media (prefers-color-scheme: dark) {
-  .token-ticket {
-    border: 1px solid var(--rule);
-  }
-}

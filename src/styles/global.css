@@ -42,28 +42,6 @@
   color-scheme: light;
 }
 
-/* Dark is an ink-black desk; buttons turn to paper so the magenta offset still reads. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0c0c0c;
-    --desk: #0c0c0c;
-    --field-bg: #171717;
-    --text: #f4f1ea;
-    --text-soft: #aaa69c;
-    --rule: #2c2b28;
-    --field: #5e5b54;
-    --tint: #1e1d1b;
-    --edge: var(--accent);
-    --state: #5cc983;
-    --button-bg: #f4f1ea;
-    --button-text: #141414;
-    --accent-text: #ff5aae;
-    --halftone: rgb(255 255 255 / 0.06);
-    --paper-shadow: none;
-    color-scheme: dark;
-  }
-}
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -396,12 +374,6 @@ progress {
 .cmyk span:nth-child(3) { background: var(--yellow); mix-blend-mode: multiply; }
 .cmyk span:nth-child(4) { background: var(--dark); }
 
-@media (prefers-color-scheme: dark) {
-  .cmyk span:nth-child(2),
-  .cmyk span:nth-child(3) { mix-blend-mode: normal; }
-  .cmyk span:nth-child(4) { background: #f4f1ea; }
-}
-
 /* The ring fills in once a device connects. */
 .status {
   display: inline-flex;
@@ -430,12 +402,6 @@ progress {
   grid-template-columns: 38.2fr 61.8fr;
   gap: var(--s3);
   padding-block: var(--s5) 0;
-}
-
-@media (prefers-color-scheme: dark) {
-  .desk {
-    border-bottom: 1px solid var(--rule);
-  }
 }
 
 .split ol {
@@ -481,14 +447,6 @@ summary::marker {
   padding: var(--s4) 0;
   background: var(--dark);
   color: #fff;
-}
-
-@media (prefers-color-scheme: dark) {
-  .site-footer {
-    border-top: 1px solid var(--rule);
-    background: none;
-    color: var(--text-soft);
-  }
 }
 
 .site-footer .wrap {
