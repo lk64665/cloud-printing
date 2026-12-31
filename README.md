@@ -8,11 +8,7 @@ Send PDFs and photos from a phone to a print shop's laptop. The customer scans t
 
 *Recorded with the real app in two browser windows on one computer, using a local relay for pairing. No physical printer involved.*
 
-## Built on printer.party
-
-This project started from [printer.party](https://github.com/bemayr/printer.party) by [Bernhard Mayr](https://github.com/bemayr), used under the ISC License. The pairing flow, the four-character codes, the core state machine and the first version of the interface are his work.
-
-I added:
+## Features
 
 - **A permanent code for each shop:** it survives restarts and network cuts, prints as a poster, and can be backed up to a file.
 - **A code for each customer:** a returning phone gets the same one. `SHOP/CUSTOMER` and the sheet number are printed small on the top left of every sheet, so mixed-up pages can be sorted.
@@ -123,4 +119,4 @@ For a pull request, run `npm test` and the build, test the flow you changed with
 
 ## License
 
-[ISC](LICENSE), copyright Bernhard Mayr for the original project.
+[ISC](LICENSE).
