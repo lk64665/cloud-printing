@@ -47,8 +47,10 @@ export default function PrintFilePanel() {
                   Disconnect
                 </button>
               </div>
-              <p class="customer-code">Your code here is <strong>{customer}</strong></p>
-              <p class="hint">It’s printed small on the top left of every sheet. Tell it to the shop when you collect.</p>
+              <div class="token-ticket">
+                <p class="customer-code"><span class="token-label">Your code here</span> <strong>{customer}</strong></p>
+                <p class="hint">It’s printed small on the top left of every sheet. Tell it to the shop when you collect.</p>
+              </div>
             </>
           )}
         </>}
