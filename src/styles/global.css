@@ -1,29 +1,38 @@
 /*
-  Palette, from one colour (HSB 174, 72, 46) by the golden angle:
-    main    the colour itself
-    accent  hue - 137.5, brightness 95. Only on things you can click.
-    light   saturation cut by 61.8%, brightness 81
-    dark    brightness x 0.382
-  The rest is white, neutral greys, or a mix of these. Type and spacing step by the golden ratio.
+  Print-ticket palette: paper, ink and the four process colours.
+    ink      text, primary buttons and rules
+    accent   process magenta. Only on things you can click, and the offset "misregistration" shadow.
+    light    the paper the desk is printed on
+    cyan, yellow  the other process colours, used only in the brand mark and the code's ink offset
+  Spacing stays on the golden-ratio steps below.
 */
 :root {
-  --main: #21756d;
-  --accent: #f2ae44;
-  --light: #96cfc9;
-  --dark: #0d2d2a;
+  --main: #141414;
+  --accent: #e4007c;
+  --light: #efece4;
+  --dark: #141414;
+  --cyan: #00a3e0;
+  --yellow: #ffd400;
 
   --page: #ffffff;
   --desk: var(--light);
   --field-bg: #ffffff;
   --text: var(--dark);
-  --text-soft: color-mix(in srgb, var(--dark) 78%, white);
-  --rule: color-mix(in srgb, var(--dark) 22%, transparent);
-  --field: color-mix(in srgb, var(--dark) 60%, white);
-  --tint: color-mix(in srgb, var(--dark) 10%, transparent);
+  --text-soft: #55524a;
+  --rule: color-mix(in srgb, var(--dark) 18%, transparent);
+  --field: color-mix(in srgb, var(--dark) 55%, white);
+  --tint: color-mix(in srgb, var(--dark) 8%, transparent);
   --edge: var(--dark);
-  --state: var(--main);
-  --accent-hover: color-mix(in srgb, var(--accent) 85%, var(--dark));
-  --paper-shadow: 0 1px 2px rgb(13 45 42 / 0.25), 0 18px 40px rgb(13 45 42 / 0.2);
+  --state: #1e7a3e;
+  --button-bg: var(--dark);
+  --button-text: #ffffff;
+  --accent-text: #b0005f;
+  --halftone: rgb(20 20 20 / 0.09);
+  --paper-shadow: 0 1px 0 rgb(0 0 0 / 0.06), 0 18px 36px -18px rgb(0 0 0 / 0.4);
+
+  --font-body: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   --s1: 10px;
   --s2: 16px;
@@ -33,20 +42,23 @@
   color-scheme: light;
 }
 
-/* Dark is a near-black desk. Greys carry almost no colour, so the white page and the accent stand out. */
+/* Dark is an ink-black desk; buttons turn to paper so the magenta offset still reads. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0b0d0d;
-    --desk: #0b0d0d;
-    --field-bg: #161919;
-    --text: #f4f5f4;
-    --text-soft: #a9afad;
-    --rule: #2a2f2e;
-    --field: #59605e;
-    --tint: #1d2120;
+    --page: #0c0c0c;
+    --desk: #0c0c0c;
+    --field-bg: #171717;
+    --text: #f4f1ea;
+    --text-soft: #aaa69c;
+    --rule: #2c2b28;
+    --field: #5e5b54;
+    --tint: #1e1d1b;
     --edge: var(--accent);
-  --state: var(--light);
-    --accent-hover: color-mix(in srgb, var(--accent) 80%, white);
+    --state: #5cc983;
+    --button-bg: #f4f1ea;
+    --button-text: #141414;
+    --accent-text: #ff5aae;
+    --halftone: rgb(255 255 255 / 0.06);
     --paper-shadow: none;
     color-scheme: dark;
   }
@@ -64,7 +76,7 @@ html {
 }
 
 body {
-  font-family: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.55;
   color: var(--text);
@@ -78,16 +90,18 @@ body {
 }
 
 h1 {
+  font-family: var(--font-display);
   font-size: 68px;
-  font-weight: 640;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 h2 {
+  font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 680;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -123,9 +137,12 @@ a:hover {
 }
 
 /* The desk: headline and controls on the left, one sheet of paper on the right */
+/* The desk is printed paper: a faint halftone dot grid, not a flat colour. */
 .desk {
   padding-bottom: var(--s5);
-  background: var(--desk);
+  background-color: var(--desk);
+  background-image: radial-gradient(var(--halftone) 1px, transparent 1.3px);
+  background-size: 8px 8px;
 }
 
 .site-header {
@@ -140,8 +157,10 @@ a:hover {
   display: flex;
   align-items: center;
   gap: var(--s1);
-  font-size: 18px;
-  font-weight: 640;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -202,7 +221,8 @@ a:hover {
 }
 
 .tab,
-.tab:hover {
+.tab:hover,
+.tab:active {
   margin-bottom: -1px;
   padding: var(--s1) 0;
   border: 0;
@@ -210,6 +230,8 @@ a:hover {
   border-radius: 0;
   background: none;
   color: var(--text-soft);
+  box-shadow: none;
+  transform: none;
 }
 
 .tab:hover {
@@ -262,39 +284,51 @@ a:hover {
   margin-top: var(--s2);
 }
 
-/* Controls */
+/* Controls. The primary button is solid ink with a magenta block offset, like a print slightly out of register. */
 button {
   min-height: 46px;
   padding: var(--s1) 20px;
-  border: 2px solid var(--accent);
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--dark);
+  border: 2px solid var(--button-bg);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  box-shadow: 4px 4px 0 var(--accent);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 button:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+
+button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--accent);
 }
 
 button.secondary {
-  border-color: var(--edge);
+  border-color: var(--text);
   background: transparent;
   color: var(--text);
+  box-shadow: none;
 }
 
 button.secondary:hover {
+  transform: none;
   background: var(--tint);
+  box-shadow: none;
 }
 
 button:disabled,
 button.secondary:disabled {
+  transform: none;
   border-color: var(--tint);
   background: var(--tint);
   color: var(--text-soft);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -303,14 +337,18 @@ button.secondary:disabled {
   padding: var(--s1) 0;
   border: 0;
   background: none;
+  box-shadow: none;
   color: var(--text);
   font-weight: 500;
   text-decoration: underline 2px var(--edge);
   text-underline-offset: 4px;
 }
 
-.muted-btn:hover {
+.muted-btn:hover,
+.muted-btn:active {
+  transform: none;
   background: none;
+  box-shadow: none;
   text-decoration-thickness: 3px;
 }
 
@@ -335,7 +373,33 @@ select {
 progress {
   width: 100%;
   height: 10px;
-  accent-color: var(--state);
+  accent-color: var(--accent);
+}
+
+/* Brand mark: the four process inks, overlapping as they do on press. */
+.cmyk {
+  display: inline-flex;
+}
+
+.cmyk span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.cmyk span + span {
+  margin-left: -5px;
+}
+
+.cmyk span:nth-child(1) { background: var(--cyan); }
+.cmyk span:nth-child(2) { background: var(--accent); mix-blend-mode: multiply; }
+.cmyk span:nth-child(3) { background: var(--yellow); mix-blend-mode: multiply; }
+.cmyk span:nth-child(4) { background: var(--dark); }
+
+@media (prefers-color-scheme: dark) {
+  .cmyk span:nth-child(2),
+  .cmyk span:nth-child(3) { mix-blend-mode: normal; }
+  .cmyk span:nth-child(4) { background: #f4f1ea; }
 }
 
 /* The ring fills in once a device connects. */
@@ -511,5 +575,9 @@ summary::marker {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  button {
+    transition: none;
   }
 }

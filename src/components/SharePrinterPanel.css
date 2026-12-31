@@ -13,15 +13,17 @@
 }
 
 .room-id-display {
+  font-family: var(--font-mono);
   font-size: 60px;
-  font-weight: 680;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
 }
 
 .poster-name {
+  font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 640;
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -62,7 +64,7 @@
 
 .received li {
   padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px dashed var(--rule);
 }
 
 .received > .hint {
@@ -119,9 +121,11 @@
 }
 
 .job-code {
-  font-size: 26px;
-  font-weight: 680;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.1;
+  letter-spacing: 0.08em;
 }
 
 .received .printed .job-code,
