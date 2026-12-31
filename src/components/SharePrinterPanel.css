@@ -52,30 +52,6 @@
   justify-self: start;
 }
 
-.received {
-  margin-top: var(--s4);
-  padding-top: var(--s3);
-  border-top: 1px solid var(--rule);
-}
-
-.received ul {
-  list-style: none;
-}
-
-.received li {
-  padding: 14px 0;
-  border-bottom: 1px dashed var(--rule);
-}
-
-.received > .hint {
-  margin-top: 12px;
-}
-
-.received-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 .received-actions {
   display: flex;
   flex-wrap: wrap;
@@ -107,31 +83,218 @@
   margin-top: var(--s2);
 }
 
-.received-head {
+.desk-head {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: 4px var(--s3);
+  margin-bottom: 32px;
 }
 
-/* The customer's code leads each job, because that's what gets called out at the counter. */
-.received li {
+.desk-head h1 {
+  font-size: 46px;
+}
+
+.tally {
+  color: var(--text-soft);
+}
+
+.queue {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: var(--s2);
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  margin-bottom: var(--s5);
 }
 
-.job-code {
-  font-family: var(--font-mono);
-  font-size: 24px;
+.job-name {
   font-weight: 600;
-  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips span {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: #f1eee6;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.job-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 14px;
+}
+
+.job-links a {
+  padding: 4px 0;
+}
+
+.job-links .muted-btn {
+  min-height: 32px;
+  padding: 4px 0;
+}
+
+.job-links a,
+.job-links .muted-btn {
+  color: var(--text-soft);
+  font-weight: 500;
+  text-decoration: underline 1px var(--field);
+}
+
+.up-next .card-head {
+  min-height: 44px;
+  margin-top: -12px;
+}
+
+.up-next > .hint {
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.jobs {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+}
+
+.jobs th,
+.jobs td {
+  padding: 14px 10px;
+}
+
+.jobs th:first-child {
+  padding-left: 24px;
+}
+
+.jobs td:last-child {
+  padding-right: 24px;
+  text-align: right;
+}
+
+.jobs tbody th,
+.jobs tbody td {
+  border-top: 1px dashed #d9d5cb;
+}
+
+.jobs thead th,
+.job-details {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-soft);
+  text-transform: uppercase;
+}
+
+.jobs thead th {
   letter-spacing: 0.08em;
 }
 
-.received .printed .job-code,
-.received .printed .received-name {
+.jobs tbody th {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.jobs .job-file {
+  width: 34%;
+}
+
+.job-file > span:first-child {
+  display: block;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.job-file small {
+  display: block;
+}
+
+.jobs .printed th,
+.jobs .printed .job-file {
   color: var(--text-soft);
-  font-weight: 500;
+}
+
+.shop-row {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 520px);
+  gap: var(--s4) var(--s5);
+}
+
+.shop-row .controls > p {
+  margin-top: var(--s1);
+}
+
+@media (max-width: 960px) {
+  .queue {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .desk-head {
+    margin-bottom: 20px;
+  }
+
+  .desk-head h1 {
+    font-size: 38px;
+  }
+
+  .shop-row {
+    grid-template-columns: 1fr;
+  }
+
+  .jobs thead {
+    display: none;
+  }
+
+  .jobs,
+  .jobs tbody {
+    display: block;
+  }
+
+  .jobs tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 14px 20px;
+    border-top: 1px dashed #d9d5cb;
+  }
+
+  .jobs tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .jobs tbody tr > th,
+  .jobs tbody tr > td,
+  .jobs tbody tr > :first-child,
+  .jobs tbody tr > :last-child {
+    padding: 0;
+    border: 0;
+  }
+
+  .jobs tbody .job-file {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .jobs td:last-child {
+    grid-area: 1 / 2;
+  }
 }
 
 .shop-settings {
@@ -190,12 +353,23 @@
   }
 
   .site-header,
-  .intro,
-  #tabs,
+  body > iframe,
+  .desk-head,
+  .queue,
   .controls,
   .split,
   .site-footer {
     display: none !important;
+  }
+
+  /* The poster prints from either screen size. */
+  #tab-print {
+    display: none !important;
+  }
+
+  #tab-room,
+  .shop-row {
+    display: block !important;
   }
 
   .stage {

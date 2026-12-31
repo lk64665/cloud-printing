@@ -21,7 +21,9 @@ Key files:
 - `src/pages/index.astro`: application entry and page structure.
 - `src/components/SendSection.tsx`: file list, print settings, live preview, and sending.
 - `src/components/PdfPreview.tsx`: PDF.js preview and page navigation.
-- `src/components/ReceivedFile.tsx`: one entry in the laptop's received list, including printing.
+- `src/components/TopBar.tsx`: header, connection state and the switch between sending and the print desk.
+- `src/components/PrintDesk.tsx`: the shop's queue: the next job as a ticket, the rest in a table.
+- `src/scripts/jobs.ts`: printing a received job, by print dialog or local receiver.
 - `src/scripts/pages.ts`: page ranges and sheet layout, free of browser APIs so it can be tested.
 - `src/scripts/printLayout.ts`: combine PDFs and photos into the final PDF, with greyscale and PDF print preferences.
 - `src/scripts/machine.ts`: application state machine and event types.

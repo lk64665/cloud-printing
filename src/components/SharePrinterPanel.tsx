@@ -4,7 +4,7 @@ import { actor, autoPrint, receiverConfig } from '../scripts/actor'
 import { shopCode } from '../scripts/codes'
 import { exportShop, importShop, renameShop } from '../scripts/identity'
 import QRCode from 'react-qr-code'
-import ReceivedFile from './ReceivedFile'
+import PrintDesk from './PrintDesk'
 import './SharePrinterPanel.css'
 
 interface Printer { name: string; available: boolean }
@@ -105,6 +105,12 @@ export default function SharePrinterPanel() {
 
   return (
     <div id="tab-room" class={`tab-panel${activeTab === 'room' ? ' active' : ''}`}>
+      <div class="desk-head">
+        <h1>Print desk</h1>
+        <p class="tally">{String(waiting).padStart(2, '0')} waiting · {String(received.length - waiting).padStart(2, '0')} printed</p>
+      </div>
+      {received.length > 0 && <PrintDesk received={received} shop={code} toPrinter={hasReceiver && selectedPrinter !== ''} />}
+      <div id="poster" class="shop-row">
       <div class="sheet-column">
         <div class="sheet pairing">
           {isSending ? (
@@ -125,26 +131,11 @@ export default function SharePrinterPanel() {
         </div>
       </div>
       <div class="controls">
-        <h2 class="visually-hidden">Receive files</h2>
-        <p>This is your shop’s permanent code. Print it once and put it on the counter.</p>
+        <h2>{received.length ? 'Your shop' : 'Ready for the first file'}</h2>
+        <p>Customers scan this code to send you files. It never changes, so print it once and put it on the counter.</p>
         <p class={`status${link === 'online' || isConnected ? ' connected' : ''}`} role="status">{isSending ? 'Not receiving while this device sends.' : status}</p>
         {shop && !shop.saved && (
           <p role="alert">This browser isn’t saving data, so your code will change when you close the page. Use a normal window, not a private one.</p>
-        )}
-        {received.length > 0 && (
-          <div class="received" aria-live="polite">
-            <div class="received-head">
-              <h3>{waiting ? `${waiting} to print` : 'All printed'}</h3>
-              {received.some(item => item.printed) && (
-                <button type="button" class="muted-btn"
-                  onClick={() => received.forEach(item => { if (item.printed) actor.send({ type: 'REMOVE_RECEIVED', id: item.id }) })}>
-                  Clear printed
-                </button>
-              )}
-            </div>
-            <ul>{received.map(item => <ReceivedFile key={item.id} item={item} toPrinter={hasReceiver && selectedPrinter !== ''} />)}</ul>
-            <p class="hint">{hasReceiver && selectedPrinter ? 'Printed files are also saved in the receiver’s folder.' : 'Files stay in this tab only, and are gone when you remove them or close it.'}</p>
-          </div>
         )}
         {hasReceiver && !isSending && (
           <div class="printer-picker">
@@ -181,7 +172,12 @@ export default function SharePrinterPanel() {
         <div class="shop-settings">
           <label for="shop-name">Shop name</label>
           <input id="shop-name" type="text" maxLength={40} placeholder="Shown to customers and on the poster" value={name}
-            onInput={event => { setName(event.currentTarget.value); renameShop(event.currentTarget.value) }} />
+            onInput={event => {
+              const name = event.currentTarget.value
+              setName(name)
+              renameShop(name)
+              if (shop) actor.send({ type: 'SHOP_READY', shop: { ...shop, name } })
+            }} />
           <button type="button" disabled={!shop} onClick={() => window.print()}>Print poster</button>
           <details>
             <summary>Back up your code</summary>
@@ -195,6 +191,7 @@ export default function SharePrinterPanel() {
             {backupError && <p role="alert">{backupError}</p>}
           </details>
         </div>
+      </div>
       </div>
     </div>
   )
